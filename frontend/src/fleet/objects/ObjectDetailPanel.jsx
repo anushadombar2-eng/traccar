@@ -171,6 +171,7 @@ const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
   const [expanded, setExpanded] = useState(true);
   const [stoppedSince, setStoppedSince] = useState(null);
   const [maintenances, setMaintenances] = useState([]);
+  const [customSensors, setCustomSensors] = useState([]);
 
   useAsyncTask(
     async ({ signal }) => {
@@ -204,6 +205,16 @@ const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
     [deviceId],
   );
 
+  useAsyncTask(
+    async ({ signal }) => {
+      const response = await fetchOrThrow(`api/attributes/computed?deviceId=${deviceId}`, {
+        signal,
+      });
+      setCustomSensors(await response.json());
+    },
+    [deviceId],
+  );
+
   if (!device) return null;
 
   const driverId = position?.attributes?.driverUniqueId;
@@ -220,8 +231,11 @@ const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
         ? 'Moving'
         : '—';
 
+  const customLabels = Object.fromEntries(
+    customSensors.map((item) => [item.attribute, item.description]),
+  );
   const sensors = position
-    ? sensorKeys.filter(
+    ? [...new Set([...sensorKeys, ...Object.keys(customLabels)])].filter(
         (key) => position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key),
       )
     : [];
@@ -277,10 +291,20 @@ const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
               <Row label="Driver">{driverName}</Row>
               <Row label="IMEI">{device.uniqueId}</Row>
             </Widget>
-            <Widget icon={<SensorsIcon />} title="Sensors">
+            <Widget
+              icon={<SensorsIcon />}
+              title="Sensors"
+              action={
+                <Tooltip title="Configure sensors">
+                  <IconButton size="small" onClick={() => navigate(`/objects/${deviceId}/sensors`)}>
+                    <EditIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              }
+            >
               {sensors.length ? (
                 sensors.map((key) => (
-                  <Row key={key} label={positionAttributes[key]?.name || key}>
+                  <Row key={key} label={customLabels[key] || positionAttributes[key]?.name || key}>
                     <PositionValue
                       position={position}
                       property={position.hasOwnProperty(key) ? key : null}

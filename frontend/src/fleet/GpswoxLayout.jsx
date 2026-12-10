@@ -305,7 +305,7 @@ const GpswoxLayout = ({ children }) => {
           label: 'Objects',
           icon: <DirectionsCarIcon />,
           path: '/',
-          matches: ['/', '/map'],
+          matches: ['/', '/map', '/objects'],
         },
         {
           label: 'Alerts',
@@ -322,7 +322,7 @@ const GpswoxLayout = ({ children }) => {
         {
           label: 'Reports',
           icon: <AssessmentIcon />,
-          path: '/reports/combined',
+          path: '/reports',
           matches: ['/reports'],
           hidden: disableReports,
         },
