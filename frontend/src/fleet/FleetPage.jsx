@@ -27,7 +27,7 @@ const useStyles = makeStyles()((theme) => ({
 const FleetPage = ({ title, subtitle, actions, children }) => {
   const { classes } = useStyles();
   return (
-    <PageLayout menu={null} breadcrumbs={[title]}>
+    <PageLayout menu={null} breadcrumbs={[title]} showBack={false}>
       <div className={classes.root}>
         <div className={classes.header}>
           <Box>

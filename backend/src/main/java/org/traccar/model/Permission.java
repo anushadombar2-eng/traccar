@@ -33,10 +33,10 @@ public class Permission {
 
     static {
         for (Class<? extends BaseModel> clazz : List.of(
-                Attribute.class, Calendar.class, Command.class, Device.class, Driver.class,
-                Geofence.class, Group.class, LinkedDevice.class, Maintenance.class, ManagedUser.class,
+                Attribute.class, Calendar.class, ChatMessage.class, Command.class, Device.class, Driver.class,
+                Expense.class, Geofence.class, Group.class, LinkedDevice.class, Maintenance.class, ManagedUser.class,
                 Notification.class, Order.class, Point.class, Report.class, RevokedToken.class,
-                Server.class, User.class)) {
+                Server.class, Task.class, User.class)) {
             CLASSES.put(clazz.getSimpleName(), clazz);
         }
     }

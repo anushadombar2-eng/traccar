@@ -1,15 +1,22 @@
 import { useCallback, useReducer, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
+import {
+  Table,
+  TableRow,
+  TableCell,
+  TableHead,
+  TableBody,
+  Button,
+  TableContainer,
+} from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import PublishIcon from '@mui/icons-material/Publish';
 import ShareIcon from '@mui/icons-material/Share';
+import AddIcon from '@mui/icons-material/Add';
 import { useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
-import PageLayout from '../common/components/PageLayout';
-import SettingsMenu from './components/SettingsMenu';
-import AddFab from './components/AddFab';
+import FleetPage from '../fleet/FleetPage';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
 import SearchHeader from './components/SearchHeader';
@@ -78,41 +85,54 @@ const GroupsPage = () => {
   };
 
   return (
-    <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsGroups']}>
+    <FleetPage
+      title="Management"
+      subtitle="Manage groups and object hierarchies"
+      actions={
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => navigate('/settings/group')}
+        >
+          Add Group
+        </Button>
+      }
+    >
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <TableCell>{t('sharedName')}</TableCell>
-            <TableCell className={classes.columnAction} />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.name}</TableCell>
-              <TableCell className={classes.columnAction} padding="none">
-                <CollectionActions
-                  itemId={item.id}
-                  editPath="/settings/group"
-                  endpoint="groups"
-                  onReload={reload}
-                  customActions={[
-                    actionConnections,
-                    ...(!limitCommands ? [actionCommand] : []),
-                    ...(!shareDisabled && !user.temporary ? [actionShare] : []),
-                  ]}
-                />
-              </TableCell>
+      <TableContainer>
+        <Table className={classes.table}>
+          <TableHead>
+            <TableRow>
+              <TableCell>{t('sharedName')}</TableCell>
+              <TableCell className={classes.columnAction} />
             </TableRow>
-          ))}
-          {hasMore && (
-            <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={2} endAction />
-          )}
-        </TableBody>
-      </Table>
-      <AddFab editPath="/settings/group" />
-    </PageLayout>
+          </TableHead>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>{item.name}</TableCell>
+                <TableCell className={classes.columnAction} padding="none">
+                  <CollectionActions
+                    itemId={item.id}
+                    editPath="/settings/group"
+                    endpoint="groups"
+                    onReload={reload}
+                    customActions={[
+                      actionConnections,
+                      ...(!limitCommands ? [actionCommand] : []),
+                      ...(!shareDisabled && !user.temporary ? [actionShare] : []),
+                    ]}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+            {hasMore && (
+              <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={2} endAction />
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </FleetPage>
   );
 };
 

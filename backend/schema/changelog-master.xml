@@ -39,5 +39,8 @@
   <include file="changelog-6.15.0.xml" relativeToChangelogFile="true" />
   <include file="changelog-6.17.0.xml" relativeToChangelogFile="true" />
   <include file="changelog-6.18.0.xml" relativeToChangelogFile="true" />
+  <include file="changelog-6.19.0.xml" relativeToChangelogFile="true" />
+  <include file="changelog-6.19.1.xml" relativeToChangelogFile="true" />
+  <include file="changelog-6.19.2.xml" relativeToChangelogFile="true" />
 
 </databaseChangeLog>

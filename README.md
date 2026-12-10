@@ -114,8 +114,8 @@ The Vite development server runs at **http://localhost:3000** and proxies API an
 
 ## Feature notes
 
-- Tasks and Expenses are lightweight browser-local modules and are stored in the current browser.
-- Chat sends Traccar custom text commands; delivery depends on the GPS device protocol.
+- Tasks and Expenses are stored in the Traccar database and available through the server API.
+- Chat stores dispatch messages on the server; delivery to a device depends on protocol support.
 - Camera playback supports compatible JT808 devices through Traccar's stream API.
 - GPS device activation, objects, sharing, maintenance, drivers, reports, and admin pages use live Traccar data.
 

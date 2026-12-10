@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AppBar,
   Avatar,
@@ -288,6 +288,9 @@ const GpswoxLayout = ({ children }) => {
   const [collapsed, setCollapsed] = useState(
     () => window.localStorage.getItem('gpswoxSidebarCollapsed') === 'true',
   );
+  const [adminContext, setAdminContext] = useState(
+    () => window.sessionStorage.getItem('gpswoxAdminContext') === 'true',
+  );
 
   const toggleCollapsed = () => {
     const next = !collapsed;
@@ -411,7 +414,23 @@ const GpswoxLayout = ({ children }) => {
     [disableReports, features.disableDrivers, features.disableMaintenance, readonly],
   );
 
-  const inAdmin = location.pathname.startsWith('/admin');
+  const inAdmin = adminContext || location.pathname.startsWith('/admin');
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/admin')) {
+      setAdminContext(true);
+      window.sessionStorage.setItem('gpswoxAdminContext', 'true');
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (inAdmin && !manager) {
+      setAdminContext(false);
+      window.sessionStorage.setItem('gpswoxAdminContext', 'false');
+      navigate('/', { replace: true });
+    }
+  }, [inAdmin, manager, navigate]);
+
   const adminItems = [
     { label: 'Clients', icon: <PeopleIcon />, path: '/admin/clients', matches: ['/admin/clients'] },
     {
@@ -447,11 +466,15 @@ const GpswoxLayout = ({ children }) => {
 
   const handleNavigate = (path) => {
     setMobileOpen(false);
+    const admin = path.startsWith('/admin');
+    setAdminContext(admin);
+    window.sessionStorage.setItem('gpswoxAdminContext', String(admin));
     navigate(path);
   };
 
   const handleLogout = async () => {
     setAccountAnchor(null);
+    window.sessionStorage.setItem('gpswoxAdminContext', 'false');
     await fetch('api/session', { method: 'DELETE' });
     nativePostMessage('logout');
     dispatch(sessionActions.updateUser(null));
@@ -489,8 +512,12 @@ const GpswoxLayout = ({ children }) => {
           {!compact && (
             <Typography className={classes.brandName}>{serverTitle || 'Fleet Manager'}</Typography>
           )}
-          {!mobile && !compact && (
-            <IconButton size="small" onClick={toggleCollapsed} sx={{ marginLeft: 'auto' }}>
+          {!mobile && (
+            <IconButton
+              size="small"
+              onClick={toggleCollapsed}
+              sx={{ marginLeft: compact ? 0 : 'auto' }}
+            >
               <MenuIcon fontSize="small" />
             </IconButton>
           )}
@@ -539,7 +566,13 @@ const GpswoxLayout = ({ children }) => {
           sx={compact ? { justifyContent: 'center', margin: 0.5, padding: 0.5 } : undefined}
         >
           <Tooltip title="Language">
-            <IconButton size="small">
+            <IconButton
+              size="small"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleNavigate('/settings/preferences');
+              }}
+            >
               <LanguageIcon fontSize="small" />
             </IconButton>
           </Tooltip>
@@ -605,7 +638,7 @@ const GpswoxLayout = ({ children }) => {
             className={classes.liveChip}
             size="small"
             variant="outlined"
-            label={socket === false ? 'Reconnecting' : 'Live'}
+            label={socket === true ? 'Live' : socket === false ? 'Reconnecting' : 'Connecting'}
           />
         </Toolbar>
       </AppBar>

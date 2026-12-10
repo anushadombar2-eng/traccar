@@ -1,12 +1,12 @@
-import LocalCollectionPage from './LocalCollectionPage';
+import ApiCollectionPage from './ApiCollectionPage';
 
 const ExpensesPage = () => (
-  <LocalCollectionPage
+  <ApiCollectionPage
     title="Expenses"
-    subtitle="Track fleet expenses on this browser"
-    storageKey="fleetExpenses"
+    subtitle="Track fuel, maintenance, insurance, and other fleet costs"
+    endpoint="api/expenses"
     fields={[
-      { name: 'name', label: 'Expense' },
+      { name: 'name', label: 'Expense', required: true },
       { name: 'deviceId', label: 'Object', type: 'device' },
       {
         name: 'category',
@@ -16,14 +16,15 @@ const ExpensesPage = () => (
         defaultValue: 'Fuel',
       },
       { name: 'amount', label: 'Amount', type: 'number' },
-      { name: 'date', label: 'Date', type: 'date' },
+      { name: 'expenseDate', label: 'Date', type: 'date' },
+      { name: 'notes', label: 'Notes', type: 'textarea' },
     ]}
     columns={[
       { name: 'name', label: 'Expense' },
       { name: 'deviceId', label: 'Object' },
       { name: 'category', label: 'Category' },
       { name: 'amount', label: 'Amount' },
-      { name: 'date', label: 'Date' },
+      { name: 'expenseDate', label: 'Date' },
     ]}
   />
 );

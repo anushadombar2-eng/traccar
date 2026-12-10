@@ -361,7 +361,7 @@ const DashboardPage = () => {
   ].filter((item) => !item.hidden);
 
   return (
-    <PageLayout menu={null} breadcrumbs={['Fleet Dashboard']}>
+    <PageLayout menu={null} breadcrumbs={['Fleet Dashboard']} showBack={false}>
       <div className={classes.content}>
         <div className={classes.header}>
           <div className={classes.headerTitle}>

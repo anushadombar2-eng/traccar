@@ -1,12 +1,12 @@
-import LocalCollectionPage from './LocalCollectionPage';
+import ApiCollectionPage from './ApiCollectionPage';
 
 const TasksPage = () => (
-  <LocalCollectionPage
+  <ApiCollectionPage
     title="Tasks"
-    subtitle="Plan and track fleet tasks on this browser"
-    storageKey="fleetTasks"
+    subtitle="Plan and track fleet tasks"
+    endpoint="api/tasks"
     fields={[
-      { name: 'title', label: 'Task' },
+      { name: 'title', label: 'Task', required: true },
       { name: 'deviceId', label: 'Object', type: 'device' },
       { name: 'dueDate', label: 'Due date', type: 'date' },
       {
@@ -16,7 +16,7 @@ const TasksPage = () => (
         options: ['Pending', 'In progress', 'Completed'],
         defaultValue: 'Pending',
       },
-      { name: 'notes', label: 'Notes', type: 'textarea' },
+      { name: 'description', label: 'Notes', type: 'textarea' },
     ]}
     columns={[
       { name: 'title', label: 'Task' },

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd"
+  logicalFilePath="changelog-6.19.0">
+
+  <changeSet author="author" id="changelog-6.19.0">
+
+    <createTable tableName="tc_tasks">
+      <column name="id" type="INT" autoIncrement="true">
+        <constraints primaryKey="true" />
+      </column>
+      <column name="title" type="VARCHAR(255)">
+        <constraints nullable="false" />
+      </column>
+      <column name="description" type="VARCHAR(1024)" />
+      <column name="deviceid" type="INT" />
+      <column name="duedate" type="TIMESTAMP" />
+      <column name="status" type="VARCHAR(32)" />
+      <column name="attributes" type="VARCHAR(4000)">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+
+    <createTable tableName="tc_user_task">
+      <column name="userid" type="INT">
+        <constraints nullable="false" />
+      </column>
+      <column name="taskid" type="INT">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="tc_user_task" baseColumnNames="userid" constraintName="fk_user_task_userid" referencedTableName="tc_users" referencedColumnNames="id" onDelete="CASCADE" />
+    <addForeignKeyConstraint baseTableName="tc_user_task" baseColumnNames="taskid" constraintName="fk_user_task_taskid" referencedTableName="tc_tasks" referencedColumnNames="id" onDelete="CASCADE" />
+
+    <createTable tableName="tc_expenses">
+      <column name="id" type="INT" autoIncrement="true">
+        <constraints primaryKey="true" />
+      </column>
+      <column name="name" type="VARCHAR(255)">
+        <constraints nullable="false" />
+      </column>
+      <column name="category" type="VARCHAR(64)" />
+      <column name="amount" type="DOUBLE" />
+      <column name="deviceid" type="INT" />
+      <column name="expensedate" type="TIMESTAMP" />
+      <column name="notes" type="VARCHAR(1024)" />
+      <column name="attributes" type="VARCHAR(4000)">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+
+    <createTable tableName="tc_user_expense">
+      <column name="userid" type="INT">
+        <constraints nullable="false" />
+      </column>
+      <column name="expenseid" type="INT">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="tc_user_expense" baseColumnNames="userid" constraintName="fk_user_expense_userid" referencedTableName="tc_users" referencedColumnNames="id" onDelete="CASCADE" />
+    <addForeignKeyConstraint baseTableName="tc_user_expense" baseColumnNames="expenseid" constraintName="fk_user_expense_expenseid" referencedTableName="tc_expenses" referencedColumnNames="id" onDelete="CASCADE" />
+
+    <createTable tableName="tc_chat_messages">
+      <column name="id" type="INT" autoIncrement="true">
+        <constraints primaryKey="true" />
+      </column>
+      <column name="deviceid" type="INT">
+        <constraints nullable="false" />
+      </column>
+      <column name="message" type="VARCHAR(4000)">
+        <constraints nullable="false" />
+      </column>
+      <column name="direction" type="VARCHAR(16)" />
+      <column name="timestamp" type="TIMESTAMP">
+        <constraints nullable="false" />
+      </column>
+      <column name="attributes" type="VARCHAR(4000)">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+
+    <createTable tableName="tc_user_chatmessage">
+      <column name="userid" type="INT">
+        <constraints nullable="false" />
+      </column>
+      <column name="chatmessageid" type="INT">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="tc_user_chatmessage" baseColumnNames="userid" constraintName="fk_user_chatmessage_userid" referencedTableName="tc_users" referencedColumnNames="id" onDelete="CASCADE" />
+    <addForeignKeyConstraint baseTableName="tc_user_chatmessage" baseColumnNames="chatmessageid" constraintName="fk_user_chatmessage_chatmessageid" referencedTableName="tc_chat_messages" referencedColumnNames="id" onDelete="CASCADE" />
+
+    <createIndex tableName="tc_tasks" indexName="idx_tasks_deviceid">
+      <column name="deviceid" />
+    </createIndex>
+    <createIndex tableName="tc_expenses" indexName="idx_expenses_deviceid">
+      <column name="deviceid" />
+    </createIndex>
+    <createIndex tableName="tc_chat_messages" indexName="idx_chat_messages_deviceid">
+      <column name="deviceid" />
+    </createIndex>
+
+  </changeSet>
+
+</databaseChangeLog>

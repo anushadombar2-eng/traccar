@@ -118,7 +118,7 @@ const PageTitle = ({ breadcrumbs }) => {
   if (desktop) {
     return (
       <Typography variant="h6" noWrap>
-        {title(breadcrumbs[0])}
+        {title(breadcrumbs[breadcrumbs.length - 1])}
       </Typography>
     );
   }
@@ -136,7 +136,7 @@ const PageTitle = ({ breadcrumbs }) => {
   );
 };
 
-const PageLayout = ({ menu, breadcrumbs, children }) => {
+const PageLayout = ({ menu, breadcrumbs, children, showBack = true }) => {
   const [miniVariant, setMiniVariant] = useState(false);
   const { classes, cx } = useStyles({ miniVariant });
   const theme = useTheme();
@@ -152,13 +152,23 @@ const PageLayout = ({ menu, breadcrumbs, children }) => {
 
   const toggleDrawer = () => setMiniVariant(!miniVariant);
 
+  if (gpswox?.enabled && !menu && !showBack) {
+    return (
+      <div className={cx(classes.root, classes.gpswoxRoot)}>
+        <div className={classes.content}>{children}</div>
+      </div>
+    );
+  }
+
   return (
     <div className={cx(classes.root, gpswox?.enabled && classes.gpswoxRoot)}>
       {desktop && gpswox?.enabled ? (
         <Paper square elevation={0} className={classes.subMenuBar}>
-          <IconButton edge="start" onClick={() => navigate(-1)}>
-            <BackIcon />
-          </IconButton>
+          {showBack && (
+            <IconButton edge="start" onClick={() => navigate(-1)}>
+              <BackIcon />
+            </IconButton>
+          )}
           <PageTitle breadcrumbs={breadcrumbs} />
           {!location.pathname.startsWith('/admin') && (
             <div className={classes.horizontalMenu}>{menu}</div>
