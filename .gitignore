@@ -5,3 +5,7 @@ dist/
 **/target/
 **/build/
 *.log
+android/local.properties
+android/.gradle/
+android/*.jks
+android/*.keystore

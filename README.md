@@ -22,6 +22,7 @@ The interface is an original implementation inspired by common fleet-management 
 ```text
 backend/           Complete Java 21 / Gradle Traccar server source
 frontend/          Complete React 19 / Vite management UI source
+android/           Native Kotlin / Jetpack Compose Android app
 config/            Runtime server configuration used by builds
 Dockerfile         Multi-stage frontend, backend, and runtime image
 docker-compose.yml Traccar with a persistent MySQL database
@@ -111,6 +112,19 @@ The Vite development server runs at **http://localhost:3000** and proxies API an
 - Put Traccar behind an HTTPS reverse proxy for public deployments.
 - Configure email/SMS providers, map keys, geocoding, and notification services in **Settings → Server** as required.
 - Back up the database and the media/data volumes regularly.
+
+## Android app
+
+The `android/` directory contains a native Kotlin and Jetpack Compose companion app with a live MapLibre map, vehicle management, history playback, alerts, reports, tasks, expenses, chat, sharing, and administration screens.
+
+Build it with:
+
+```sh
+cd android
+./gradlew assembleDebug
+```
+
+See `android/README.md` for SDK requirements, release signing, and feature details. Prebuilt APKs are generated in `dist/android/`.
 
 ## Feature notes
 
