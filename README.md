@@ -5,6 +5,8 @@ A complete, editable GPS tracking platform built from the official [Traccar serv
 ## Included management UI
 
 - Fleet dashboard with online, offline, unknown, moving, stopped, and alert totals
+- GPSWox-inspired map-first console with collapsible navigation, object list, and admin section
+- Alerts, send command, cameras, sharing, tasks, expenses, chat, routes, POI, and overview pages
 - Searchable live object table with status, speed, last update, location, map, report, and edit actions
 - Real-time map, object details, commands, events, and history replay
 - Object, group, geofence, point, driver, calendar, and maintenance management
@@ -109,6 +111,13 @@ The Vite development server runs at **http://localhost:3000** and proxies API an
 - Put Traccar behind an HTTPS reverse proxy for public deployments.
 - Configure email/SMS providers, map keys, geocoding, and notification services in **Settings → Server** as required.
 - Back up the database and the media/data volumes regularly.
+
+## Feature notes
+
+- Tasks and Expenses are lightweight browser-local modules and are stored in the current browser.
+- Chat sends Traccar custom text commands; delivery depends on the GPS device protocol.
+- Camera playback supports compatible JT808 devices through Traccar's stream API.
+- GPS device activation, objects, sharing, maintenance, drivers, reports, and admin pages use live Traccar data.
 
 ## Source and license
 

@@ -68,6 +68,14 @@ const EmulatorPage = lazy(() => import('./other/EmulatorPage'));
 const StreamPage = lazy(() => import('./other/StreamPage'));
 const AuditPage = lazy(() => import('./reports/AuditPage'));
 const DashboardPage = lazy(() => import('./fleet/DashboardPage'));
+const AlertsPage = lazy(() => import('./fleet/AlertsPage'));
+const SendCommandPage = lazy(() => import('./fleet/SendCommandPage'));
+const CamerasPage = lazy(() => import('./fleet/CamerasPage'));
+const SharingPage = lazy(() => import('./fleet/SharingPage'));
+const TasksPage = lazy(() => import('./fleet/TasksPage'));
+const ExpensesPage = lazy(() => import('./fleet/ExpensesPage'));
+const ChatPage = lazy(() => import('./fleet/ChatPage'));
+const RoutesPage = lazy(() => import('./fleet/RoutesPage'));
 
 const Navigation = () => {
   const dispatch = useDispatch();
@@ -136,9 +144,24 @@ const Navigation = () => {
         <Route path="/unsubscribe" element={<UnsubscribePage />} />
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="dashboard" element={<DashboardPage />} />
+          <Route index element={<MainPage />} />
           <Route path="map" element={<MainPage />} />
+          <Route path="overview" element={<DashboardPage />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="send-command" element={<SendCommandPage />} />
+          <Route path="cameras" element={<CamerasPage />} />
+          <Route path="sharing" element={<SharingPage />} />
+          <Route path="tasks" element={<TasksPage />} />
+          <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="routes" element={<RoutesPage />} />
+
+          <Route path="admin/clients" element={<UsersPage />} />
+          <Route path="admin/objects" element={<DevicesPage />} />
+          <Route path="admin/settings" element={<ServerPage />} />
+          <Route path="admin/management" element={<GroupsPage />} />
+          <Route path="admin/logs" element={<LogsPage />} />
 
           <Route path="position/:id" element={<PositionPage />} />
           <Route path="network/:positionId" element={<NetworkPage />} />

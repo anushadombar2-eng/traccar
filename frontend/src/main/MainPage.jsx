@@ -5,7 +5,6 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
 import DeviceList from './DeviceList';
-import BottomMenu from '../common/components/BottomMenu';
 import StatusCard from '../common/components/StatusCard';
 import { devicesActions } from '../store';
 import usePersistedState from '../common/util/usePersistedState';
@@ -14,10 +13,12 @@ import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
 import { useAttributePreference } from '../common/util/preferences';
 import useFeatures from '../common/util/useFeatures';
+import { gpswoxTopbarHeight } from '../fleet/GpswoxLayout';
+import { useGpswoxLayout } from '../fleet/GpswoxLayoutContext';
 
 const MainMap = lazy(() => import('./MainMap'));
 
-const useStyles = makeStyles()((theme) => ({
+const useStyles = makeStyles()((theme, { drawerWidth, sidebarOffset, topOffset }) => ({
   root: {
     height: '100%',
   },
@@ -27,11 +28,11 @@ const useStyles = makeStyles()((theme) => ({
     flexDirection: 'column',
     [theme.breakpoints.up('md')]: {
       position: 'fixed',
-      left: 0,
-      top: 0,
-      height: `calc(100% - ${theme.spacing(3)})`,
-      width: theme.dimensions.drawerWidthDesktop,
-      margin: theme.spacing(1.5),
+      left: sidebarOffset + 12,
+      top: topOffset + 12,
+      height: `calc(100% - ${topOffset + 24}px)`,
+      width: drawerWidth,
+      margin: 0,
       zIndex: 3,
     },
     [theme.breakpoints.down('md')]: {
@@ -42,6 +43,9 @@ const useStyles = makeStyles()((theme) => ({
   header: {
     pointerEvents: 'auto',
     zIndex: 6,
+    borderRadius: 12,
+    overflow: 'hidden',
+    border: '1px solid #dde3e8',
   },
   footer: {
     pointerEvents: 'auto',
@@ -62,13 +66,22 @@ const useStyles = makeStyles()((theme) => ({
     zIndex: 4,
     display: 'flex',
     minHeight: 0,
+    borderRadius: 12,
+    overflow: 'hidden',
+    border: '1px solid #dde3e8',
+    marginTop: theme.spacing(1),
   },
 }));
 
 const MainPage = () => {
-  const { classes } = useStyles();
   const dispatch = useDispatch();
   const theme = useTheme();
+  const gpswox = useGpswoxLayout();
+
+  const drawerWidth = 340;
+  const sidebarOffset = gpswox?.enabled ? gpswox.width : 0;
+  const topOffset = gpswox?.enabled ? gpswoxTopbarHeight : 0;
+  const { classes } = useStyles({ drawerWidth, sidebarOffset, topOffset });
 
   const features = useFeatures();
 
@@ -128,7 +141,7 @@ const MainPage = () => {
       )}
       <div className={classes.sidebar}>
         {!features.disableDeviceList && (
-          <Paper square elevation={3} className={classes.header}>
+          <Paper elevation={0} className={classes.header}>
             <MainToolbar
               filteredDevices={filteredDevices}
               devicesOpen={devicesOpen}
@@ -158,7 +171,7 @@ const MainPage = () => {
           )}
           {!features.disableDeviceList && (
             <Paper
-              square
+              elevation={0}
               className={classes.contentList}
               style={devicesOpen ? {} : { visibility: 'hidden' }}
             >
@@ -166,11 +179,6 @@ const MainPage = () => {
             </Paper>
           )}
         </div>
-        {desktop && !features.disableTabs && (
-          <div className={classes.footer}>
-            <BottomMenu />
-          </div>
-        )}
       </div>
       <EventsDrawer open={eventsOpen} onClose={() => setEventsOpen(false)} />
       {selectedDeviceId && !features.disableStatusCard && (
@@ -178,7 +186,7 @@ const MainPage = () => {
           deviceId={selectedDeviceId}
           position={selectedPosition}
           onClose={() => dispatch(devicesActions.selectId(null))}
-          desktopPadding={features.disableDeviceList ? 0 : theme.dimensions.drawerWidthDesktop}
+          desktopPadding={features.disableDeviceList ? 0 : drawerWidth}
         />
       )}
     </div>

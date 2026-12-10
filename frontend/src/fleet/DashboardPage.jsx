@@ -46,7 +46,6 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import SpeedIcon from '@mui/icons-material/Speed';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import PageLayout from '../common/components/PageLayout';
-import SettingsMenu from '../settings/components/SettingsMenu';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { devicesActions } from '../store';
 import {
@@ -362,7 +361,7 @@ const DashboardPage = () => {
   ].filter((item) => !item.hidden);
 
   return (
-    <PageLayout menu={<SettingsMenu />} breadcrumbs={['Fleet Dashboard']}>
+    <PageLayout menu={null} breadcrumbs={['Fleet Dashboard']}>
       <div className={classes.content}>
         <div className={classes.header}>
           <div className={classes.headerTitle}>

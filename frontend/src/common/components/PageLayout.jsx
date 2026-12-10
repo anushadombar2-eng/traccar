@@ -5,6 +5,7 @@ import {
   Divider,
   Drawer,
   IconButton,
+  Paper,
   Toolbar,
   Typography,
   useMediaQuery,
@@ -14,9 +15,10 @@ import { makeStyles } from 'tss-react/mui';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import MenuIcon from '@mui/icons-material/Menu';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from './LocalizationProvider';
 import BackIcon from './BackIcon';
+import { useGpswoxLayout } from '../../fleet/GpswoxLayoutContext';
 
 const useStyles = makeStyles()((theme, { miniVariant }) => ({
   root: {
@@ -24,6 +26,45 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
     display: 'flex',
     [theme.breakpoints.down('md')]: {
       flexDirection: 'column',
+    },
+  },
+  gpswoxRoot: {
+    flexDirection: 'column',
+  },
+  subMenuBar: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    padding: theme.spacing(0.5, 2),
+    borderBottom: '1px solid #dde3e8',
+    backgroundColor: '#ffffff',
+    minHeight: 52,
+    '@media print': {
+      display: 'none',
+    },
+  },
+  horizontalMenu: {
+    display: 'flex',
+    alignItems: 'center',
+    overflowX: 'auto',
+    flexGrow: 1,
+    '& .MuiList-root': {
+      display: 'flex',
+      flexDirection: 'row',
+      padding: 0,
+    },
+    '& .MuiListItemButton-root': {
+      flexShrink: 0,
+      width: 'auto',
+      minHeight: 40,
+      borderRadius: 8,
+      marginRight: theme.spacing(0.5),
+    },
+    '& .MuiListItemText-primary': {
+      fontSize: '0.8rem',
+    },
+    '& .MuiDivider-root': {
+      display: 'none',
     },
   },
   desktopDrawer: {
@@ -97,9 +138,11 @@ const PageTitle = ({ breadcrumbs }) => {
 
 const PageLayout = ({ menu, breadcrumbs, children }) => {
   const [miniVariant, setMiniVariant] = useState(false);
-  const { classes } = useStyles({ miniVariant });
+  const { classes, cx } = useStyles({ miniVariant });
   const theme = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const gpswox = useGpswoxLayout();
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -110,8 +153,18 @@ const PageLayout = ({ menu, breadcrumbs, children }) => {
   const toggleDrawer = () => setMiniVariant(!miniVariant);
 
   return (
-    <div className={classes.root}>
-      {desktop ? (
+    <div className={cx(classes.root, gpswox?.enabled && classes.gpswoxRoot)}>
+      {desktop && gpswox?.enabled ? (
+        <Paper square elevation={0} className={classes.subMenuBar}>
+          <IconButton edge="start" onClick={() => navigate(-1)}>
+            <BackIcon />
+          </IconButton>
+          <PageTitle breadcrumbs={breadcrumbs} />
+          {!location.pathname.startsWith('/admin') && (
+            <div className={classes.horizontalMenu}>{menu}</div>
+          )}
+        </Paper>
+      ) : desktop ? (
         <Drawer
           variant="permanent"
           className={classes.desktopDrawer}
