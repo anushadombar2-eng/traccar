@@ -1,0 +1,7 @@
+dist/
+.gradle-user/
+.env
+**/node_modules/
+**/target/
+**/build/
+*.log

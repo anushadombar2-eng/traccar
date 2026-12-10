@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM 'http://java.sun.com/dtd/properties.dtd'>
+<properties>
+
+    <!--
+      Default local configuration. The web application is served by Traccar
+      from ./web, next to tracker-server.jar.
+      Documentation: https://www.traccar.org/configuration-file/
+    -->
+
+    <entry key='web.path'>./web</entry>
+    <entry key='web.cacheControl'>no-cache</entry>
+
+    <entry key='media.path'>./media</entry>
+    <entry key='logger.console'>true</entry>
+
+    <!-- Embedded H2 database for a quick local installation. -->
+    <entry key='database.driver'>org.h2.Driver</entry>
+    <entry key='database.url'>jdbc:h2:./data/database</entry>
+    <entry key='database.user'>sa</entry>
+    <entry key='database.password' />
+
+</properties>
