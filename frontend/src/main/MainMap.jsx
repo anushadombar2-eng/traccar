@@ -20,7 +20,22 @@ import MapRuler from '../map/control/MapRuler';
 import MapNotification from '../map/control/MapNotification';
 import useFeatures from '../common/util/useFeatures';
 
-const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
+const defaultLayers = {
+  objects: true,
+  names: true,
+  cluster: true,
+  tails: false,
+  geofences: true,
+  poi: true,
+};
+
+const MainMap = ({
+  filteredPositions,
+  selectedPosition,
+  onEventsClick,
+  layers = defaultLayers,
+  paddingStart,
+}) => {
   const theme = useTheme();
   const dispatch = useDispatch();
 
@@ -39,24 +54,31 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
     [dispatch],
   );
 
+  const visiblePositions = layers.objects ? filteredPositions : [];
+
   return (
     <>
       <MapView>
         <MapOverlay />
-        <MapGeofence />
-        <MapAccuracy positions={filteredPositions} />
-        <MapLiveRoutes deviceIds={filteredPositions.map((p) => p.deviceId)} />
-        <PoiMap />
+        {layers.geofences && <MapGeofence />}
+        <MapAccuracy positions={visiblePositions} />
+        <MapLiveRoutes
+          deviceIds={visiblePositions.map((p) => p.deviceId)}
+          forceType={layers.tails ? 'all' : undefined}
+        />
+        {layers.poi && <PoiMap />}
         <MapPositionMarkers
-          positions={filteredPositions}
+          positions={visiblePositions}
           onMarkerClick={onMarkerClick}
           selectedPosition={selectedPosition}
           showStatus
+          showTitles={layers.names}
+          cluster={layers.cluster}
           disabled={rulerActive}
         />
         <MapDefaultCamera filteredPositions={filteredPositions} />
         <MapSelectedDevice />
-        <MapRuler positions={filteredPositions} onActiveChange={setRulerActive} />
+        <MapRuler positions={visiblePositions} onActiveChange={setRulerActive} />
         {!features.disableEvents && (
           <MapNotification enabled={eventsAvailable} onClick={onEventsClick} />
         )}
@@ -67,6 +89,7 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
       {desktop && !features.disableDeviceList && (
         <MapPadding
           start={
+            paddingStart ??
             parseInt(theme.dimensions.drawerWidthDesktop, 10) + parseInt(theme.spacing(1.5), 10)
           }
         />

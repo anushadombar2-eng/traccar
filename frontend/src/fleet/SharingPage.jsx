@@ -19,7 +19,7 @@ const SharingPage = () => {
 
   return (
     <FleetPage title="Sharing" subtitle="Create secure temporary links for objects and groups">
-      <Typography variant="subtitle1" fontWeight={700} gutterBottom>
+      <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 700 }}>
         Objects
       </Typography>
       <Table size="small">
@@ -48,7 +48,7 @@ const SharingPage = () => {
           ))}
         </TableBody>
       </Table>
-      <Typography variant="subtitle1" fontWeight={700} gutterBottom sx={{ mt: 3 }}>
+      <Typography variant="subtitle1" gutterBottom sx={{ fontWeight: 700, mt: 3 }}>
         Groups
       </Typography>
       <Table size="small">

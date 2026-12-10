@@ -97,6 +97,7 @@ public class NotificationManager {
 
         var notifications = cacheManager.getDeviceNotifications(event.getDeviceId()).stream()
                 .filter(notification -> notification.getType().equals(event.getType()))
+                .filter(notification -> !notification.getBoolean("disabled"))
                 .filter(notification -> {
                     if (event.getType().equals(Event.TYPE_ALARM)) {
                         String alarmsAttribute = notification.getString("alarms");

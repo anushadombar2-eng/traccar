@@ -5,11 +5,12 @@ import { useAttributePreference } from '../../common/util/preferences';
 import { toMapCoordinates } from '../core/mapUtil';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 
-const MapLiveRoutes = ({ deviceIds }) => {
+const MapLiveRoutes = ({ deviceIds, forceType }) => {
   const theme = useTheme();
   const t = useTranslation();
 
-  const type = useAttributePreference('mapLiveRoutes', 'none');
+  const typePreference = useAttributePreference('mapLiveRoutes', 'none');
+  const type = forceType || typePreference;
 
   const devices = useSelector((state) => state.devices.items);
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);

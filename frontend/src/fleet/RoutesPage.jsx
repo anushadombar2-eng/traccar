@@ -29,13 +29,15 @@ const RoutesPage = () => {
   ];
   return (
     <FleetPage title="Routes" subtitle="Route history, replay, and geofenced corridors">
-      <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: 'repeat(3, 1fr)' }} gap={2}>
+      <Box
+        sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}
+      >
         {items.map((item) => (
           <Card key={item.title} variant="outlined">
             <CardActionArea onClick={() => navigate(item.path)}>
               <CardContent>
                 {item.icon}
-                <Typography variant="h6" mt={1}>
+                <Typography variant="h6" sx={{ mt: 1 }}>
                   {item.title}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">

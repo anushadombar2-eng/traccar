@@ -110,6 +110,7 @@ const UsersPage = () => {
               <TableCell>{t('userAdmin')}</TableCell>
               <TableCell>{t('sharedDisabled')}</TableCell>
               <TableCell>{t('userExpirationTime')}</TableCell>
+              <TableCell>Device limit</TableCell>
               <TableCell>{t('deviceTitle')}</TableCell>
               <TableCell className={classes.columnAction} />
             </TableRow>
@@ -124,6 +125,11 @@ const UsersPage = () => {
                   <TableCell>{formatBoolean(item.administrator, t)}</TableCell>
                   <TableCell>{formatBoolean(item.disabled, t)}</TableCell>
                   <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
+                  <TableCell>
+                    {item.deviceLimit === -1 || item.deviceLimit == null
+                      ? 'Unlimited'
+                      : item.deviceLimit}
+                  </TableCell>
                   <TableCell>
                     <UserDevicesValue userId={item.id} />
                   </TableCell>
@@ -141,12 +147,12 @@ const UsersPage = () => {
                 </TableRow>
               ))}
             {hasMore && (
-              <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={7} endAction />
+              <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={8} endAction />
             )}
           </TableBody>
           <TableFooter>
             <TableRow>
-              <TableCell colSpan={7} align="right">
+              <TableCell colSpan={8} align="right">
                 <FormControlLabel
                   control={
                     <Switch

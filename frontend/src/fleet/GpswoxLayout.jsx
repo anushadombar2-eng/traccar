@@ -316,8 +316,8 @@ const GpswoxLayout = ({ children }) => {
         {
           label: 'History',
           icon: <HistoryIcon />,
-          path: '/replay',
-          matches: ['/replay'],
+          path: '/history',
+          matches: ['/history', '/replay'],
         },
         {
           label: 'Reports',
@@ -349,8 +349,8 @@ const GpswoxLayout = ({ children }) => {
         {
           label: 'GPS device activation',
           icon: <GpsFixedIcon />,
-          path: '/settings/devices',
-          matches: ['/settings/device'],
+          path: '/gps-activation',
+          matches: ['/gps-activation', '/settings/device'],
           hidden: readonly,
         },
         {
@@ -414,12 +414,22 @@ const GpswoxLayout = ({ children }) => {
     [disableReports, features.disableDrivers, features.disableMaintenance, readonly],
   );
 
-  const inAdmin = adminContext || location.pathname.startsWith('/admin');
+  // Admin menu stays active on /admin pages and on the settings editors opened from them.
+  const inAdmin =
+    location.pathname.startsWith('/admin') ||
+    (adminContext && location.pathname.startsWith('/settings'));
 
   useEffect(() => {
-    if (location.pathname.startsWith('/admin')) {
-      setAdminContext(true);
-      window.sessionStorage.setItem('gpswoxAdminContext', 'true');
+    const path = location.pathname;
+    let next = null;
+    if (path.startsWith('/admin')) {
+      next = true;
+    } else if (!path.startsWith('/settings')) {
+      next = false;
+    }
+    if (next !== null) {
+      setAdminContext(next);
+      window.sessionStorage.setItem('gpswoxAdminContext', String(next));
     }
   }, [location.pathname]);
 

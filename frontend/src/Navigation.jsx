@@ -76,6 +76,8 @@ const TasksPage = lazy(() => import('./fleet/TasksPage'));
 const ExpensesPage = lazy(() => import('./fleet/ExpensesPage'));
 const ChatPage = lazy(() => import('./fleet/ChatPage'));
 const RoutesPage = lazy(() => import('./fleet/RoutesPage'));
+const HistoryPage = lazy(() => import('./fleet/HistoryPage'));
+const GpsActivationPage = lazy(() => import('./fleet/GpsActivationPage'));
 
 const Navigation = () => {
   const dispatch = useDispatch();
@@ -156,6 +158,8 @@ const Navigation = () => {
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="chat" element={<ChatPage />} />
           <Route path="routes" element={<RoutesPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="gps-activation" element={<GpsActivationPage />} />
 
           <Route path="admin/clients" element={<UsersPage />} />
           <Route path="admin/objects" element={<DevicesPage />} />

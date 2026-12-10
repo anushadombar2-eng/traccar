@@ -16,12 +16,15 @@ const MapPositionMarkers = ({
   selectedPosition,
   titleField,
   disabled,
+  showTitles = true,
+  cluster,
 }) => {
   const devices = useSelector((state) => state.devices.items);
   const deviceIcons = useDeviceIcons();
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
 
-  const mapCluster = useAttributePreference('mapCluster', true);
+  const mapClusterPreference = useAttributePreference('mapCluster', true);
+  const mapCluster = cluster ?? mapClusterPreference;
   const directionType = useAttributePreference('mapDirection', 'selected');
 
   const onMapClickCallback = useCallback(
@@ -80,7 +83,7 @@ const MapPositionMarkers = ({
     <>
       <MapMarkers
         markers={markers.filter((it) => it.deviceId !== selectedDeviceId)}
-        showTitles
+        showTitles={showTitles}
         direction
         cluster={mapCluster}
         onClick={onClick}
@@ -88,7 +91,7 @@ const MapPositionMarkers = ({
       />
       <MapMarkers
         markers={markers.filter((it) => it.deviceId === selectedDeviceId)}
-        showTitles
+        showTitles={showTitles}
         direction
         onClick={onClick}
         disabled={disabled}

@@ -4,8 +4,6 @@ import { makeStyles } from 'tss-react/mui';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
-import DeviceList from './DeviceList';
-import StatusCard from '../common/components/StatusCard';
 import { devicesActions } from '../store';
 import usePersistedState from '../common/util/usePersistedState';
 import EventsDrawer from './EventsDrawer';
@@ -15,10 +13,16 @@ import { useAttributePreference } from '../common/util/preferences';
 import useFeatures from '../common/util/useFeatures';
 import { gpswoxTopbarHeight } from '../fleet/GpswoxLayout';
 import { useGpswoxLayout } from '../fleet/GpswoxLayoutContext';
+import GroupedObjectList from '../fleet/objects/GroupedObjectList';
+import ObjectDetailPanel from '../fleet/objects/ObjectDetailPanel';
+import MapToolbar from '../fleet/objects/MapToolbar';
+import { map } from '../map/core/MapView';
 
 const MainMap = lazy(() => import('./MainMap'));
 
-const useStyles = makeStyles()((theme, { drawerWidth, sidebarOffset, topOffset }) => ({
+const drawerWidth = 340;
+
+const useStyles = makeStyles()((theme, { sidebarOffset, topOffset }) => ({
   root: {
     height: '100%',
   },
@@ -32,7 +36,6 @@ const useStyles = makeStyles()((theme, { drawerWidth, sidebarOffset, topOffset }
       top: topOffset + 12,
       height: `calc(100% - ${topOffset + 24}px)`,
       width: drawerWidth,
-      margin: 0,
       zIndex: 3,
     },
     [theme.breakpoints.down('md')]: {
@@ -40,16 +43,22 @@ const useStyles = makeStyles()((theme, { drawerWidth, sidebarOffset, topOffset }
       width: '100%',
     },
   },
-  header: {
+  panel: {
     pointerEvents: 'auto',
-    zIndex: 6,
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+    maxHeight: '100%',
     borderRadius: 12,
     overflow: 'hidden',
     border: '1px solid #dde3e8',
+    [theme.breakpoints.down('md')]: {
+      borderRadius: 0,
+    },
   },
-  footer: {
-    pointerEvents: 'auto',
-    zIndex: 5,
+  header: {
+    flexShrink: 0,
+    borderBottom: '1px solid #eef2f6',
   },
   middle: {
     flex: 1,
@@ -61,15 +70,10 @@ const useStyles = makeStyles()((theme, { drawerWidth, sidebarOffset, topOffset }
     gridArea: '1 / 1',
   },
   contentList: {
-    pointerEvents: 'auto',
     gridArea: '1 / 1',
     zIndex: 4,
     display: 'flex',
     minHeight: 0,
-    borderRadius: 12,
-    overflow: 'hidden',
-    border: '1px solid #dde3e8',
-    marginTop: theme.spacing(1),
   },
 }));
 
@@ -78,24 +82,17 @@ const MainPage = () => {
   const theme = useTheme();
   const gpswox = useGpswoxLayout();
 
-  const drawerWidth = 340;
   const sidebarOffset = gpswox?.enabled ? gpswox.width : 0;
   const topOffset = gpswox?.enabled ? gpswoxTopbarHeight : 0;
-  const { classes } = useStyles({ drawerWidth, sidebarOffset, topOffset });
+  const { classes } = useStyles({ sidebarOffset, topOffset });
 
   const features = useFeatures();
-
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
-
   const mapOnSelect = useAttributePreference('mapOnSelect', true);
 
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
   const positions = useSelector((state) => state.session.positions);
   const [filteredPositions, setFilteredPositions] = useState([]);
-  const selectedPosition = filteredPositions.find(
-    (position) => selectedDeviceId && position.deviceId === selectedDeviceId,
-  );
-
   const [filteredDevices, setFilteredDevices] = useState([]);
 
   const [keyword, setKeyword] = useState('');
@@ -106,6 +103,15 @@ const MainPage = () => {
   });
   const [filterSort, setFilterSort] = usePersistedState('filterSort', '');
   const [filterMap, setFilterMap] = usePersistedState('filterMap', false);
+  const [hiddenIds, setHiddenIds] = usePersistedState('hiddenObjectIds', []);
+  const [layers, setLayers] = usePersistedState('mapLayers', {
+    objects: true,
+    names: true,
+    cluster: true,
+    tails: false,
+    geofences: true,
+    poi: true,
+  });
 
   const [devicesOpen, setDevicesOpen] = useState(desktop);
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -128,65 +134,83 @@ const MainPage = () => {
     setFilteredPositions,
   );
 
+  const hidden = new Set(hiddenIds);
+  const mapPositions = filteredPositions.filter((position) => !hidden.has(position.deviceId));
+  const selectedPosition = mapPositions.find(
+    (position) => selectedDeviceId && position.deviceId === selectedDeviceId,
+  );
+
+  const fitAll = () => {
+    if (!mapPositions.length) return;
+    const lngs = mapPositions.map((p) => p.longitude);
+    const lats = mapPositions.map((p) => p.latitude);
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 80, maxZoom: 15, duration: 500 },
+    );
+  };
+
+  const mapElement = (
+    <Suspense fallback={null}>
+      <MainMap
+        filteredPositions={mapPositions}
+        selectedPosition={selectedPosition}
+        onEventsClick={onEventsClick}
+        layers={layers}
+        paddingStart={drawerWidth + 24}
+      />
+    </Suspense>
+  );
+
   return (
     <div className={classes.root}>
+      {desktop && mapElement}
       {desktop && (
-        <Suspense fallback={null}>
-          <MainMap
-            filteredPositions={filteredPositions}
-            selectedPosition={selectedPosition}
-            onEventsClick={onEventsClick}
-          />
-        </Suspense>
+        <MapToolbar top={topOffset} layers={layers} setLayers={setLayers} onFitAll={fitAll} />
       )}
       <div className={classes.sidebar}>
         {!features.disableDeviceList && (
-          <Paper elevation={0} className={classes.header}>
-            <MainToolbar
-              filteredDevices={filteredDevices}
-              devicesOpen={devicesOpen}
-              setDevicesOpen={setDevicesOpen}
-              keyword={keyword}
-              setKeyword={setKeyword}
-              filter={filter}
-              setFilter={setFilter}
-              filterSort={filterSort}
-              setFilterSort={setFilterSort}
-              filterMap={filterMap}
-              setFilterMap={setFilterMap}
-            />
+          <Paper elevation={2} className={classes.panel}>
+            <div className={classes.header}>
+              <MainToolbar
+                filteredDevices={filteredDevices}
+                devicesOpen={desktop || devicesOpen}
+                setDevicesOpen={setDevicesOpen}
+                keyword={keyword}
+                setKeyword={setKeyword}
+                filter={filter}
+                setFilter={setFilter}
+                filterSort={filterSort}
+                setFilterSort={setFilterSort}
+                filterMap={filterMap}
+                setFilterMap={setFilterMap}
+              />
+            </div>
+            {(desktop || devicesOpen) && (
+              <GroupedObjectList
+                devices={filteredDevices}
+                hiddenIds={hiddenIds}
+                setHiddenIds={setHiddenIds}
+              />
+            )}
           </Paper>
         )}
-        <div className={classes.middle}>
-          {!desktop && (
-            <div className={classes.contentMap}>
-              <Suspense fallback={null}>
-                <MainMap
-                  filteredPositions={filteredPositions}
-                  selectedPosition={selectedPosition}
-                  onEventsClick={onEventsClick}
-                />
-              </Suspense>
-            </div>
-          )}
-          {!features.disableDeviceList && (
-            <Paper
-              elevation={0}
-              className={classes.contentList}
-              style={devicesOpen ? {} : { visibility: 'hidden' }}
-            >
-              <DeviceList devices={filteredDevices} />
-            </Paper>
-          )}
-        </div>
+        {!desktop && !devicesOpen && (
+          <div className={classes.middle}>
+            <div className={classes.contentMap}>{mapElement}</div>
+          </div>
+        )}
       </div>
       <EventsDrawer open={eventsOpen} onClose={() => setEventsOpen(false)} />
       {selectedDeviceId && !features.disableStatusCard && (
-        <StatusCard
+        <ObjectDetailPanel
           deviceId={selectedDeviceId}
-          position={selectedPosition}
+          position={positions[selectedDeviceId]}
+          left={desktop ? sidebarOffset + drawerWidth + 12 : 0}
           onClose={() => dispatch(devicesActions.selectId(null))}
-          desktopPadding={features.disableDeviceList ? 0 : drawerWidth}
         />
       )}
     </div>

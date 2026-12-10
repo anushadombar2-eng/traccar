@@ -12,6 +12,7 @@ import {
   FormControlLabel,
   Switch,
   TableContainer,
+  Chip,
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import AddIcon from '@mui/icons-material/Add';
@@ -127,6 +128,8 @@ const DevicesPage = () => {
             <TableRow>
               <TableCell>{t('sharedName')}</TableCell>
               <TableCell>{t('deviceIdentifier')}</TableCell>
+              <TableCell>{t('deviceStatus')}</TableCell>
+              <TableCell>{t('deviceLastUpdate')}</TableCell>
               <TableCell>{t('groupParent')}</TableCell>
               <TableCell>{t('sharedPhone')}</TableCell>
               <TableCell>{t('deviceModel')}</TableCell>
@@ -142,6 +145,20 @@ const DevicesPage = () => {
               <TableRow key={item.id}>
                 <TableCell>{item.name}</TableCell>
                 <TableCell>{item.uniqueId}</TableCell>
+                <TableCell>
+                  <Chip
+                    size="small"
+                    label={formatStatus(item.status, t)}
+                    color={
+                      item.status === 'online'
+                        ? 'success'
+                        : item.status === 'offline'
+                          ? 'error'
+                          : 'default'
+                    }
+                  />
+                </TableCell>
+                <TableCell>{formatTime(item.lastUpdate, 'minutes')}</TableCell>
                 <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
                 <TableCell>{item.phone}</TableCell>
                 <TableCell>{item.model}</TableCell>
@@ -176,7 +193,7 @@ const DevicesPage = () => {
             {hasMore && (
               <TableShimmer
                 ref={items.length > 0 ? sentinelRef : null}
-                columns={manager ? 10 : 9}
+                columns={manager ? 12 : 11}
                 endAction
               />
             )}
@@ -188,7 +205,7 @@ const DevicesPage = () => {
                   {t('reportExport')}
                 </Button>
               </TableCell>
-              <TableCell colSpan={manager ? 9 : 8} align="right">
+              <TableCell colSpan={manager ? 11 : 10} align="right">
                 <FormControlLabel
                   control={
                     <Switch

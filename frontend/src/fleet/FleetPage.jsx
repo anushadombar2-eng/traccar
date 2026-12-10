@@ -31,7 +31,7 @@ const FleetPage = ({ title, subtitle, actions, children }) => {
       <div className={classes.root}>
         <div className={classes.header}>
           <Box>
-            <Typography variant="h5" fontWeight={700}>
+            <Typography variant="h5" sx={{ fontWeight: 700 }}>
               {title}
             </Typography>
             {subtitle && (

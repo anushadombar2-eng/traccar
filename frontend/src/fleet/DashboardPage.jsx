@@ -365,14 +365,14 @@ const DashboardPage = () => {
       <div className={classes.content}>
         <div className={classes.header}>
           <div className={classes.headerTitle}>
-            <Typography variant="h5" fontWeight={700}>
+            <Typography variant="h5" sx={{ fontWeight: 700 }}>
               Fleet Dashboard
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Monitor and manage your entire tracking operation
             </Typography>
           </div>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Chip
               icon={<span className={classes.liveDot} />}
               label="Live tracking"
@@ -434,7 +434,7 @@ const DashboardPage = () => {
                   {filteredDevices.length} of {deviceList.length} objects
                 </Typography>
               </Box>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 {['all', 'online', 'offline', 'unknown'].map((status) => (
                   <Chip
                     key={status}
@@ -562,7 +562,7 @@ const DashboardPage = () => {
                 <Typography variant="h6">Object Status</Typography>
               </div>
               <Divider />
-              <Box padding={2}>
+              <Box sx={{ padding: 2 }}>
                 {[
                   { label: 'Online', value: stats.online, color: '#2e7d32' },
                   { label: 'Offline', value: stats.offline, color: '#d32f2f' },
@@ -585,11 +585,11 @@ const DashboardPage = () => {
                   </div>
                 ))}
                 <Divider sx={{ my: 2 }} />
-                <Stack direction="row" justifyContent="space-between">
+                <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                   <Typography variant="body2" color="text.secondary">
                     Fleet availability
                   </Typography>
-                  <Typography variant="body2" fontWeight={700}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     {stats.onlinePercent}%
                   </Typography>
                 </Stack>

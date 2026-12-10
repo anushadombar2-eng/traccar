@@ -190,7 +190,7 @@ const ApiCollectionPage = ({ title, subtitle, endpoint, fields, columns, emptyTe
         </Table>
       </TableContainer>
       {!filteredItems.length && (
-        <Typography color="text.secondary" align="center" py={4}>
+        <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
           {emptyText || 'No records yet. Select Add to create one.'}
         </Typography>
       )}

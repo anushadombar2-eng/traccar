@@ -72,7 +72,7 @@ const ChatPage = () => {
         </Button>
       }
     >
-      <Box display="flex" flexDirection="column" gap={2}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TextField
           select
           label="Object"
@@ -106,12 +106,12 @@ const ChatPage = () => {
             ))}
           </List>
           {!visibleMessages.length && (
-            <Typography color="text.secondary" align="center" py={6}>
+            <Typography color="text.secondary" align="center" sx={{ py: 6 }}>
               Select an object and send a message. Delivery depends on device protocol support.
             </Typography>
           )}
         </Paper>
-        <Box display="flex" gap={1}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <TextField
             fullWidth
             placeholder="Type a message"
