@@ -84,6 +84,7 @@ public class Event extends Message {
     public static final String TYPE_ALERT_POI_IDLE = "alertPoiIdle";
     public static final String TYPE_ALERT_TASK_STATUS = "alertTaskStatus";
     public static final String TYPE_ALERT_EXPIRATION = "alertExpiration";
+    public static final String TYPE_ALERT_CUSTOM = "alertCustom";
 
     private Date eventTime;
 

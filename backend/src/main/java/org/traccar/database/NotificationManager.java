@@ -139,6 +139,7 @@ public class NotificationManager {
                 .filter(notification -> AlertRules.matchesTaskStatus(notification, event))
                 .filter(notification -> AlertRules.matchesZones(notification, position))
                 .filter(notification -> AlertRules.matchesSchedule(notification, event.getEventTime()))
+                .filter(notification -> AlertRules.matchesDevicePeriod(notification, event))
                 .filter(notification -> checkRepeat(notification, event))
                 .toList();
 

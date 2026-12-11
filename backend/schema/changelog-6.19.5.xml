@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd"
+  logicalFilePath="changelog-6.19.5">
+
+  <!-- Records of the GPSWOX compatible API without a Traccar counterpart (tags, companies, task sets...) -->
+  <changeSet author="author" id="changelog-6.19.5">
+
+    <createTable tableName="tc_api_records">
+      <column name="id" type="INT" autoIncrement="true">
+        <constraints primaryKey="true" />
+      </column>
+      <column name="type" type="VARCHAR(32)">
+        <constraints nullable="false" />
+      </column>
+      <column name="userid" type="INT">
+        <constraints nullable="false" />
+      </column>
+      <column name="created" type="TIMESTAMP" />
+      <column name="updated" type="TIMESTAMP" />
+      <column name="attributes" type="VARCHAR(4000)">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="tc_api_records" baseColumnNames="userid" constraintName="fk_api_records_userid" referencedTableName="tc_users" referencedColumnNames="id" onDelete="CASCADE" />
+    <createIndex tableName="tc_api_records" indexName="idx_api_records_type_userid">
+      <column name="type" />
+      <column name="userid" />
+    </createIndex>
+
+  </changeSet>
+
+</databaseChangeLog>

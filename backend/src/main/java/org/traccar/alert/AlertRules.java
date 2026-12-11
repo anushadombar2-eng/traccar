@@ -36,6 +36,7 @@ import java.util.stream.Collectors;
 public final class AlertRules {
 
     public static final String ATTRIBUTE_ALERT_ID = "alertId";
+    public static final String ATTRIBUTE_DEVICE_PERIODS = "devicePeriods";
 
     // Notification types that match more than one event type
     public static final String TYPE_IGNITION_ON_OFF = "ignitionOnOff";
@@ -156,6 +157,31 @@ public final class AlertRules {
         List<Long> current = position.getGeofenceIds();
         boolean inside = current != null && current.stream().anyMatch(zones::contains);
         return zoneIn == inside;
+    }
+
+    /**
+     * Active period of the alert for single objects, set with the GPSWOX API. The attribute lists
+     * {@code deviceId:from:to} entries separated by semicolons, times in epoch milliseconds and 0 for no limit.
+     */
+    public static boolean matchesDevicePeriod(Notification notification, Event event) {
+        String periods = notification.getString(ATTRIBUTE_DEVICE_PERIODS);
+        if (periods == null || periods.isEmpty() || event.getEventTime() == null) {
+            return true;
+        }
+        long time = event.getEventTime().getTime();
+        for (String item : periods.split(";")) {
+            String[] parts = item.split(":");
+            if (parts.length == 3 && parts[0].equals(String.valueOf(event.getDeviceId()))) {
+                try {
+                    long from = Long.parseLong(parts[1]);
+                    long to = Long.parseLong(parts[2]);
+                    return (from == 0 || time >= from) && (to == 0 || time <= to);
+                } catch (NumberFormatException e) {
+                    return true;
+                }
+            }
+        }
+        return true;
     }
 
     public static ZoneId getZone(Notification notification) {

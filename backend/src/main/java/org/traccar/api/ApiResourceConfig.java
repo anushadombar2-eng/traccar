@@ -17,6 +17,8 @@ package org.traccar.api;
 
 import org.glassfish.jersey.jackson.JacksonFeature;
 import org.glassfish.jersey.server.ResourceConfig;
+import org.traccar.api.gpswox.GpswoxResource;
+import org.traccar.api.gpswox.GpswoxRoutingFilter;
 import org.traccar.api.resource.ServerResource;
 import org.traccar.api.security.SecurityRequestFilter;
 import org.traccar.helper.ObjectMapperContextResolver;
@@ -33,6 +35,8 @@ public final class ApiResourceConfig {
                 JacksonFeature.class,
                 ObjectMapperContextResolver.class,
                 DateParameterConverterProvider.class,
+                GpswoxRoutingFilter.class,
+                GpswoxResource.class,
                 SecurityRequestFilter.class,
                 ReportRateLimitFilter.class,
                 ResourceErrorHandler.class,

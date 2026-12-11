@@ -17,6 +17,7 @@ package org.traccar.api.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.traccar.api.gpswox.GpswoxAuthenticator;
 import org.traccar.database.StatisticsManager;
 import org.traccar.model.User;
 import org.traccar.storage.StorageException;
@@ -53,6 +54,9 @@ public class SecurityRequestFilter implements ContainerRequestFilter {
 
     @Inject
     private StatisticsManager statisticsManager;
+
+    @Inject
+    private GpswoxAuthenticator gpswoxAuthenticator;
 
     @Override
     public void filter(ContainerRequestContext requestContext) {
@@ -95,6 +99,15 @@ public class SecurityRequestFilter implements ContainerRequestFilter {
 
         } catch (SecurityException | StorageException e) {
             LOGGER.warn("Authentication error", e);
+        }
+
+        if (securityContext == null && GpswoxAuthenticator.isGpswoxPath(requestContext)) {
+            LoginResult loginResult = gpswoxAuthenticator.authenticate(requestContext);
+            if (loginResult != null) {
+                statisticsManager.registerRequest(loginResult.getUser().getId());
+                securityContext = new UserSecurityContext(new UserPrincipal(
+                        loginResult.getUser().getId(), loginResult.getExpiration(), loginResult.getTokenId()));
+            }
         }
 
         if (securityContext != null) {

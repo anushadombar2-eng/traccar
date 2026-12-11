@@ -48,7 +48,8 @@ public class AlertEventHandler extends BaseEventHandler {
             return;
         }
         List<Notification> notifications = cacheManager.getDeviceNotifications(device.getId()).stream()
-                .filter(notification -> AlertRules.POSITION_RULES.contains(notification.getType()))
+                .filter(notification -> AlertRules.POSITION_RULES.contains(notification.getType())
+                        || Event.TYPE_ALERT_CUSTOM.equals(notification.getType()))
                 .toList();
         if (!notifications.isEmpty()) {
             for (Event event : alertEngine.onPosition(device, position, notifications)) {

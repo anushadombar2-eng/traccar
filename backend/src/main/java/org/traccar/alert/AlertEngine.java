@@ -18,6 +18,7 @@ package org.traccar.alert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traccar.helper.DistanceCalculator;
+import org.traccar.model.ApiRecord;
 import org.traccar.model.Device;
 import org.traccar.model.Event;
 import org.traccar.model.Notification;
@@ -65,6 +66,7 @@ public class AlertEngine {
     private static final long POINTS_CACHE_TIME = TimeUnit.MINUTES.toMillis(5);
     private static final long DISTANCE_CHECK_PERIOD = TimeUnit.MINUTES.toMillis(10);
     private static final double DEFAULT_TOLERANCE = 100;
+    private static final long CUSTOM_EVENTS_CACHE_TIME = TimeUnit.MINUTES.toMillis(1);
 
     private static final class RuleState {
         private Date start;
@@ -79,6 +81,9 @@ public class AlertEngine {
     private final Map<String, RuleState> states = new ConcurrentHashMap<>();
     private final Map<Long, Point> points = new ConcurrentHashMap<>();
     private long pointsTime;
+    private final Map<Long, ApiRecord> customEvents = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> customStates = new ConcurrentHashMap<>();
+    private volatile long customEventsTime;
     private long lastCheck;
 
     @Inject
@@ -118,6 +123,53 @@ public class AlertEngine {
                 LOGGER.warn("Alert points loading error", e);
             }
         }
+    }
+
+    private synchronized void refreshCustomEvents(long now) {
+        if (now - customEventsTime > CUSTOM_EVENTS_CACHE_TIME) {
+            try {
+                customEvents.clear();
+                for (ApiRecord record : storage.getObjects(ApiRecord.class, new Request(
+                        new Columns.All(), new Condition.Equals("type", ApiRecord.TYPE_CUSTOM_EVENT)))) {
+                    customEvents.put(record.getId(), record);
+                }
+                customEventsTime = now;
+            } catch (StorageException e) {
+                LOGGER.warn("Custom events loading error", e);
+            }
+        }
+    }
+
+    /**
+     * Reload custom event definitions on the next position, after they were changed.
+     */
+    public void invalidateCustomEvents() {
+        customEventsTime = 0;
+    }
+
+    /**
+     * Custom events of an alert fire when their conditions become true, or on every matching position when the
+     * custom event is marked as always.
+     */
+    private List<Event> evaluateCustom(Device device, Notification notification, Position position) {
+        refreshCustomEvents(System.currentTimeMillis());
+        List<Event> result = new ArrayList<>();
+        for (long id : AlertRules.splitIds(notification.getString("customEventIds"))) {
+            ApiRecord record = customEvents.get(id);
+            if (record == null) {
+                continue;
+            }
+            boolean matched = CustomEventRules.matches(record, position);
+            Boolean previous = customStates.put(device.getId() + ":" + notification.getId() + ":" + id, matched);
+            if (matched && (record.getBoolean("always") || Boolean.FALSE.equals(previous))) {
+                Event event = new Event(Event.TYPE_ALERT_CUSTOM, position);
+                event.set(AlertRules.ATTRIBUTE_ALERT_ID, notification.getId());
+                event.set("customEventId", id);
+                event.set("message", record.getString("message"));
+                result.add(event);
+            }
+        }
+        return result;
     }
 
     private Point nearPoint(Notification notification, Position position) {
@@ -255,7 +307,14 @@ public class AlertEngine {
             return events;
         }
         for (Notification notification : notifications) {
-            if (notification.getBoolean("disabled") || !AlertRules.POSITION_RULES.contains(notification.getType())) {
+            if (notification.getBoolean("disabled")) {
+                continue;
+            }
+            if (Event.TYPE_ALERT_CUSTOM.equals(notification.getType())) {
+                events.addAll(evaluateCustom(device, notification, position));
+                continue;
+            }
+            if (!AlertRules.POSITION_RULES.contains(notification.getType())) {
                 continue;
             }
             RuleState state = states.computeIfAbsent(
