@@ -58,6 +58,7 @@ import {
 import { useAttributePreference, usePreference } from '../common/util/preferences';
 import { useManager, useRestriction } from '../common/util/permissions';
 import useFeatures from '../common/util/useFeatures';
+import { useObjectDialog } from './objects/ObjectDialogContext';
 
 const useStyles = makeStyles()((theme) => ({
   content: {
@@ -241,6 +242,7 @@ const MetricCard = ({ icon, color, label, value, detail }) => {
 const DashboardPage = () => {
   const { classes } = useStyles();
   const navigate = useNavigate();
+  const { openObjectDialog } = useObjectDialog();
   const dispatch = useDispatch();
   const t = useTranslation();
 
@@ -386,7 +388,7 @@ const DashboardPage = () => {
               <Button
                 variant="contained"
                 startIcon={<AddIcon />}
-                onClick={() => navigate('/settings/device')}
+                onClick={() => openObjectDialog()}
               >
                 Add Object
               </Button>
@@ -535,7 +537,7 @@ const DashboardPage = () => {
                             <Tooltip title={t('sharedEdit')}>
                               <IconButton
                                 size="small"
-                                onClick={() => navigate(`/settings/device/${device.id}`)}
+                                onClick={() => openObjectDialog({ deviceId: device.id })}
                               >
                                 <EditIcon fontSize="small" />
                               </IconButton>

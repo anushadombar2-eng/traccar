@@ -14,6 +14,12 @@
     <entry key='media.path'>./media</entry>
     <entry key='logger.console'>true</entry>
 
+    <!--
+      Enables per-object position filters, such as the max speed check in the object dialog
+      (Accuracy tab). With no object settings it only drops positions dated more than a day ahead.
+    -->
+    <entry key='filter.enable'>true</entry>
+
     <!-- Embedded H2 database for a quick local installation. -->
     <entry key='database.driver'>org.h2.Driver</entry>
     <entry key='database.url'>jdbc:h2:./data/database</entry>

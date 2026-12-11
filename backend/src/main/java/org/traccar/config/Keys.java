@@ -1077,6 +1077,30 @@ public final class Keys {
             List.of(KeyType.CONFIG));
 
     /**
+     * Enable per-device raw data forwarding configured with the 'forwardServers' device attribute. Defaults to true.
+     */
+    public static final ConfigKey<Boolean> SERVER_DEVICE_FORWARD = new BooleanConfigKey(
+            "server.deviceForward",
+            List.of(KeyType.CONFIG),
+            true);
+
+    /**
+     * Raw data forwarding destinations for a device. Semicolon-separated list of host:port values.
+     * Example value: 10.0.0.1:6001;10.0.0.2:6001
+     */
+    public static final ConfigKey<String> DEVICE_FORWARD_SERVERS = new StringConfigKey(
+            "forwardServers",
+            List.of(KeyType.DEVICE));
+
+    /**
+     * Transport for device raw data forwarding. Possible values are 'tcp' and 'udp'. Defaults to 'tcp'.
+     */
+    public static final ConfigKey<String> DEVICE_FORWARD_PROTOCOL = new StringConfigKey(
+            "forwardProtocol",
+            List.of(KeyType.DEVICE),
+            "tcp");
+
+    /**
      * Connect timeout for the shared HTTP client in milliseconds, used for notifications and other outgoing
      * HTTP requests. Defaults to 5000.
      */
@@ -1902,6 +1926,14 @@ public final class Keys {
     public static final ConfigKey<String> TIME_OVERRIDE = new StringConfigKey(
             "time.override",
             List.of(KeyType.CONFIG, KeyType.DEVICE));
+
+    /**
+     * Device clock offset in minutes for trackers that report local time instead of UTC. The offset is subtracted
+     * from the reported device and fix time. Example value: 330 for a tracker set to UTC+05:30.
+     */
+    public static final ConfigKey<Integer> TIME_ADJUSTMENT = new IntegerConfigKey(
+            "timeAdjustment",
+            List.of(KeyType.DEVICE));
 
     /**
      * List of protocols to enable. If not specified, Traccar enables all protocols that have port numbers listed.

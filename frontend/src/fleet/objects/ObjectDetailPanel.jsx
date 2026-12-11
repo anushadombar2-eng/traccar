@@ -25,6 +25,7 @@ import usePositionAttributes from '../../common/attributes/usePositionAttributes
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { formatTime } from '../../common/util/formatter';
 import { useDeviceReadonly, useRestriction } from '../../common/util/permissions';
+import { useObjectDialog } from './ObjectDialogContext';
 
 dayjs.extend(duration);
 
@@ -160,6 +161,7 @@ const statusColor = { online: '#22c55e', offline: '#ef4444', unknown: '#9ca3af' 
 const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
   const { classes } = useStyles({ left });
   const navigate = useNavigate();
+  const { openObjectDialog } = useObjectDialog();
   const t = useTranslation();
   const positionAttributes = usePositionAttributes(t);
   const readonly = useRestriction('readonly');
@@ -388,7 +390,7 @@ const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
           )}
           {!deviceReadonly && (
             <Tooltip title="Edit object" placement="left">
-              <IconButton size="small" onClick={() => navigate(`/settings/device/${deviceId}`)}>
+              <IconButton size="small" onClick={() => openObjectDialog({ deviceId })}>
                 <EditIcon fontSize="small" />
               </IconButton>
             </Tooltip>

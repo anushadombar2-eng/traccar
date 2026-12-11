@@ -20,11 +20,22 @@ const MapLiveRoutes = ({ deviceIds, forceType }) => {
   const mapLineWidth = useAttributePreference('mapLineWidth', 2);
   const mapLineOpacity = useAttributePreference('mapLineOpacity', 1);
 
+  // Tail length (number of last points) can be set per object in the object dialog (Tail tab).
+  const tailPoints = (id) => {
+    const points = history[id];
+    const length = parseInt(devices[id]?.attributes?.tailLength, 10);
+    if (Number.isNaN(length)) {
+      return points;
+    }
+    return length > 0 ? points.slice(-length) : [];
+  };
+
   const visibleIds = deviceIds
     .filter(() => type !== 'none')
     .filter((id) => (type === 'selected' ? id === selectedDeviceId : true))
     .filter((id) => history.hasOwnProperty(id))
-    .filter((id) => devices[id]);
+    .filter((id) => devices[id])
+    .filter((id) => tailPoints(id).length > 1);
 
   useMapLayer({
     layers: [
@@ -49,7 +60,7 @@ const MapLiveRoutes = ({ deviceIds, forceType }) => {
         type: 'Feature',
         geometry: {
           type: 'LineString',
-          coordinates: history[deviceId].map(([longitude, latitude]) =>
+          coordinates: tailPoints(deviceId).map(([longitude, latitude]) =>
             toMapCoordinates(longitude, latitude),
           ),
         },

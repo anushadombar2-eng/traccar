@@ -7,6 +7,7 @@ import { mapIconKey } from './core/preloadImages';
 import { useAttributePreference } from '../common/util/preferences';
 import { fromMapCoordinates } from './core/mapUtil';
 import useDeviceIcons from './core/useDeviceIcons';
+import { getIconColor, getMotionState } from '../common/util/objectIcons';
 
 const MapPositionMarkers = ({
   positions,
@@ -56,19 +57,35 @@ const MapPositionMarkers = ({
         showDirection = selectedPosition?.id === position.id && position.course > 0;
         break;
     }
-    const color = showStatus
-      ? position.attributes.color || getStatusColor(device.status)
-      : 'neutral';
     const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
+    let image;
+    let rotate = false;
+    const iconType = device.attributes?.iconType;
+    if (iconType && !deviceIcons[device.id]) {
+      // Icon type and status colors set in the object dialog (Icons tab).
+      const colorName = getIconColor(
+        device,
+        showStatus ? getMotionState(device, position) : 'moving',
+      );
+      rotate = iconType === 'arrow' || iconType === 'rotating';
+      image =
+        iconType === 'arrow' ? `arrow-${colorName}` : `${mapIconKey(device.category)}-${colorName}`;
+    } else {
+      const color = showStatus
+        ? position.attributes.color || getStatusColor(device.status)
+        : 'neutral';
+      image = deviceIcons[device.id] || `${mapIconKey(device.category)}-${color}`;
+    }
     return {
       id: position.id,
       deviceId: position.deviceId,
       latitude: position.latitude,
       longitude: position.longitude,
-      image: deviceIcons[device.id] || `${mapIconKey(device.category)}-${color}`,
+      image,
       title: titles[titleField || 'name'],
       rotation: position.course,
-      direction: showDirection,
+      rotate,
+      direction: showDirection && !rotate,
     };
   };
 

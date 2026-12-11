@@ -32,12 +32,14 @@ import usePersistedState from '../common/util/usePersistedState';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import AddressValue from '../common/components/AddressValue';
 import exportExcel from '../common/util/exportExcel';
+import { useObjectDialog } from '../fleet/objects/ObjectDialogContext';
 
 const DevicesPage = () => {
   const { classes } = useSettingsStyles();
   const theme = useTheme();
   const navigate = useNavigate();
   const t = useTranslation();
+  const { openObjectDialog } = useObjectDialog();
 
   const groups = useSelector((state) => state.groups.items);
 
@@ -114,7 +116,7 @@ const DevicesPage = () => {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => navigate('/settings/device')}
+            onClick={() => openObjectDialog({ onSaved: reload })}
           >
             Add Object
           </Button>
@@ -181,7 +183,7 @@ const DevicesPage = () => {
                 <TableCell className={classes.columnAction} padding="none">
                   <CollectionActions
                     itemId={item.id}
-                    editPath="/settings/device"
+                    onEdit={(deviceId) => openObjectDialog({ deviceId, onSaved: reload })}
                     endpoint="devices"
                     onReload={reload}
                     customActions={[actionConnections]}

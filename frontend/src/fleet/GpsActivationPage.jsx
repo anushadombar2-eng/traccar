@@ -21,6 +21,7 @@ import fetchOrThrow from '../common/util/fetchOrThrow';
 import deviceCategories from '../common/util/deviceCategories';
 import { devicesActions } from '../store';
 import { useManager } from '../common/util/permissions';
+import { useObjectDialog } from './objects/ObjectDialogContext';
 
 const steps = ['Object details', 'Configure the device', 'Wait for connection'];
 
@@ -28,6 +29,7 @@ const serverHost = window.location.hostname;
 
 const GpsActivationPage = () => {
   const navigate = useNavigate();
+  const { openObjectDialog } = useObjectDialog();
   const dispatch = useDispatch();
   const manager = useManager();
 
@@ -161,7 +163,7 @@ const GpsActivationPage = () => {
             </Alert>
           )}
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button onClick={() => navigate(`/settings/device/${device.id}`)}>Edit object</Button>
+            <Button onClick={() => openObjectDialog({ deviceId: device.id })}>Edit object</Button>
             <Button variant="contained" onClick={() => setStep(2)}>
               I configured the device
             </Button>

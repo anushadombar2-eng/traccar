@@ -17,7 +17,12 @@ const BaseCommandView = ({
   setSavedId,
 }) => {
   const t = useTranslation();
-  const limitCommands = useRestriction('limitCommands');
+  const restricted = useRestriction('limitCommands');
+  // Object setting from the object dialog (Advanced tab): offer saved commands only.
+  const savedOnly = useSelector(
+    (state) => !!state.devices.items[deviceId]?.attributes?.savedCommandsOnly,
+  );
+  const limitCommands = restricted || (includeSaved && savedOnly);
 
   const textEnabled = useSelector((state) => state.session.server.textEnabled);
 

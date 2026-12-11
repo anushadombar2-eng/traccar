@@ -6,7 +6,8 @@
                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd"
   logicalFilePath="changelog-6.19.2">
 
-  <changeSet author="author" id="changelog-6.19.2">
+  <!-- Table names are case-sensitive only on MySQL and MariaDB; other databases already match. -->
+  <changeSet author="author" id="changelog-6.19.2" dbms="mysql,mariadb">
     <renameTable oldTableName="tc_user_chatmessage" newTableName="tc_user_chatMessage" />
   </changeSet>
 

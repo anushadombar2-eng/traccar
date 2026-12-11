@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Button,
@@ -20,6 +19,7 @@ import VerticalAlignBottomIcon from '@mui/icons-material/VerticalAlignBottom';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import FleetPage from '../fleet/FleetPage';
 import { sessionActions } from '../store';
+import { useObjectDialog } from '../fleet/objects/ObjectDialogContext';
 
 const useStyles = makeStyles()((theme) => ({
   columnAction: {
@@ -30,7 +30,7 @@ const useStyles = makeStyles()((theme) => ({
 
 const LogsPage = () => {
   const { classes } = useStyles();
-  const navigate = useNavigate();
+  const { openObjectDialog } = useObjectDialog();
   const dispatch = useDispatch();
   const t = useTranslation();
   const [autoScroll, setAutoScroll] = useState(false);
@@ -58,10 +58,7 @@ const LogsPage = () => {
     }
   }, [autoScroll, items.length]);
 
-  const registerDevice = (uniqueId) => {
-    const query = new URLSearchParams({ uniqueId });
-    navigate(`/settings/device?${query.toString()}`);
-  };
+  const registerDevice = (uniqueId) => openObjectDialog({ uniqueId });
 
   return (
     <FleetPage

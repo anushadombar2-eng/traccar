@@ -24,7 +24,8 @@ const CamerasPage = () => {
         <TableBody>
           {items.map((device) => {
             const position = positions[device.id];
-            const supported = position?.protocol === 'jt808';
+            // Dash cam model is set in the object dialog (Cameras tab).
+            const supported = position?.protocol === 'jt808' || !!device.attributes?.dashcamModel;
             return (
               <TableRow key={device.id} hover>
                 <TableCell>{device.name}</TableCell>

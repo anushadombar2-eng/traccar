@@ -51,8 +51,30 @@ public class TimeHandler extends BasePositionHandler {
     @Override
     public void onPosition(Position position, Callback callback) {
         handleRollover(position);
+        handleAdjustment(position);
         handleOverride(position);
         callback.processed(false);
+    }
+
+    private void handleAdjustment(Position position) {
+        if (position.getOutdated()) {
+            return; // fix time is copied from an already adjusted position
+        }
+        Integer minutes;
+        try {
+            minutes = AttributeUtil.lookup(cacheManager, Keys.TIME_ADJUSTMENT, position.getDeviceId());
+        } catch (NumberFormatException | ClassCastException e) {
+            return; // ignore malformed attribute values
+        }
+        if (minutes != null && minutes != 0) {
+            long offset = minutes * 60_000L;
+            if (position.getDeviceTime() != null) {
+                position.setDeviceTime(new Date(position.getDeviceTime().getTime() - offset));
+            }
+            if (position.getFixTime() != null) {
+                position.setFixTime(new Date(position.getFixTime().getTime() - offset));
+            }
+        }
     }
 
     private void handleRollover(Position position) {

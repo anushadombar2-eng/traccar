@@ -15,7 +15,15 @@ const useStyles = makeStyles()(() => ({
   },
 }));
 
-const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions, readonly }) => {
+const CollectionActions = ({
+  itemId,
+  editPath,
+  onEdit,
+  endpoint,
+  onReload,
+  customActions,
+  readonly,
+}) => {
   const theme = useTheme();
   const { classes } = useStyles();
   const navigate = useNavigate();
@@ -27,7 +35,11 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
   const [removing, setRemoving] = useState(false);
 
   const handleEdit = () => {
-    navigate(`${editPath}/${itemId}`);
+    if (onEdit) {
+      onEdit(itemId);
+    } else {
+      navigate(`${editPath}/${itemId}`);
+    }
     setMenuAnchorEl(null);
   };
 
@@ -64,7 +76,9 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
               ))}
             {!readonly && (
               <>
-                {editPath && <MenuItem onClick={handleEdit}>{t('sharedEdit')}</MenuItem>}
+                {(editPath || onEdit) && (
+                  <MenuItem onClick={handleEdit}>{t('sharedEdit')}</MenuItem>
+                )}
                 <MenuItem onClick={handleRemove}>{t('sharedRemove')}</MenuItem>
               </>
             )}
@@ -82,7 +96,7 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
             ))}
           {!readonly && (
             <>
-              {editPath && (
+              {(editPath || onEdit) && (
                 <Tooltip title={t('sharedEdit')}>
                   <IconButton size="small" onClick={handleEdit}>
                     <EditIcon fontSize="small" />

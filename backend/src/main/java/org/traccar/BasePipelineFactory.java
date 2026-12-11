@@ -26,6 +26,7 @@ import io.netty.handler.timeout.IdleStateHandler;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
 import org.traccar.handler.network.AcknowledgementHandler;
+import org.traccar.handler.network.DeviceForwarderHandler;
 import org.traccar.handler.network.MainEventHandler;
 import org.traccar.handler.network.NetworkForwarderHandler;
 import org.traccar.handler.network.NetworkMessageHandler;
@@ -104,6 +105,9 @@ public abstract class BasePipelineFactory extends ChannelInitializer<Channel> {
         if (config.hasKey(Keys.SERVER_FORWARD)
                 && (forwardProtocols == null || forwardProtocols.contains(protocol))) {
             pipeline.addLast(injectMembers(new NetworkForwarderHandler()));
+        }
+        if (config.getBoolean(Keys.SERVER_DEVICE_FORWARD)) {
+            pipeline.addLast(injectMembers(new DeviceForwarderHandler()));
         }
         pipeline.addLast(new NetworkMessageHandler());
         pipeline.addLast(injectMembers(new StandardLoggingHandler(protocol)));

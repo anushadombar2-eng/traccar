@@ -117,6 +117,18 @@ public class ConnectionManager implements BroadcastInterface {
         return sessionsByDeviceId.get(deviceId);
     }
 
+    /**
+     * Find an established session for the endpoint without updating it or looking up new devices.
+     */
+    public DeviceSession findDeviceSession(Channel channel, SocketAddress remoteAddress) {
+        Map<String, DeviceSession> endpointSessions = sessionsByEndpoint.get(
+                new ConnectionKey(channel, remoteAddress));
+        if (endpointSessions != null) {
+            return endpointSessions.values().stream().findAny().orElse(null);
+        }
+        return null;
+    }
+
     private DeviceSession checkDeviceSession(DeviceSession deviceSession) {
         deviceSession.setLastUpdate(System.currentTimeMillis());
         cacheManager.getObject(Device.class, deviceSession.getDeviceId()).checkDisabled();

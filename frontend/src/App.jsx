@@ -10,6 +10,7 @@ import TermsDialog from './common/components/TermsDialog';
 import Loader from './common/components/Loader';
 import fetchOrThrow from './common/util/fetchOrThrow';
 import GpswoxLayout from './fleet/GpswoxLayout';
+import ObjectDialogProvider from './fleet/objects/ObjectDialogProvider';
 
 const App = () => {
   const dispatch = useDispatch();
@@ -53,11 +54,13 @@ const App = () => {
   }
   return (
     <GpswoxLayout>
-      <SocketController />
-      <CachingController />
-      <UpdateController />
-      <MotionController />
-      <Outlet />
+      <ObjectDialogProvider>
+        <SocketController />
+        <CachingController />
+        <UpdateController />
+        <MotionController />
+        <Outlet />
+      </ObjectDialogProvider>
     </GpswoxLayout>
   );
 };

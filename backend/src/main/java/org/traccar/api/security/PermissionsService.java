@@ -16,10 +16,12 @@
 package org.traccar.api.security;
 
 import com.google.inject.servlet.RequestScoped;
+import org.traccar.config.Keys;
 import org.traccar.model.BaseModel;
 import org.traccar.model.Calendar;
 import org.traccar.model.Command;
 import org.traccar.model.Device;
+import org.traccar.model.ExtendedModel;
 import org.traccar.model.Group;
 import org.traccar.model.GroupedModel;
 import org.traccar.model.LinkedDevice;
@@ -38,10 +40,14 @@ import org.traccar.storage.query.Request;
 
 import jakarta.inject.Inject;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @RequestScoped
 public class PermissionsService {
+
+    private static final List<String> FORWARDING_ATTRIBUTES = List.of(
+            Keys.DEVICE_FORWARD_SERVERS.getKey(), Keys.DEVICE_FORWARD_PROTOCOL.getKey());
 
     private final Storage storage;
 
@@ -166,6 +172,27 @@ public class PermissionsService {
                         checkPermission(Command.class, userId, after.getCommandId());
                     }
                 }
+            }
+            if (object instanceof Device || object instanceof Group) {
+                checkForwardingAttributes((ExtendedModel) object, addition);
+            }
+        }
+    }
+
+    private void checkForwardingAttributes(
+            ExtendedModel after, boolean addition) throws StorageException, SecurityException {
+        Map<String, Object> afterAttributes = after.getAttributes() != null ? after.getAttributes() : Map.of();
+        Map<String, Object> beforeAttributes = Map.of();
+        if (!addition) {
+            ExtendedModel before = storage.getObject(after.getClass(), new Request(
+                    new Columns.Include("attributes"), new Condition.Equals("id", after.getId())));
+            if (before != null && before.getAttributes() != null) {
+                beforeAttributes = before.getAttributes();
+            }
+        }
+        for (String key : FORWARDING_ATTRIBUTES) {
+            if (!Objects.equals(beforeAttributes.get(key), afterAttributes.get(key))) {
+                throw new SecurityException("Only administrators can change data forwarding");
             }
         }
     }

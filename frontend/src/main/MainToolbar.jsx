@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 import {
   Toolbar,
   IconButton,
@@ -28,6 +27,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
 import DeviceRow from './DeviceRow';
+import { useObjectDialog } from '../fleet/objects/ObjectDialogContext';
 
 const useStyles = makeStyles()((theme) => ({
   toolbar: {
@@ -58,7 +58,7 @@ const MainToolbar = ({
 }) => {
   const { classes } = useStyles();
   const theme = useTheme();
-  const navigate = useNavigate();
+  const { openObjectDialog } = useObjectDialog();
   const t = useTranslation();
 
   const deviceReadonly = useDeviceReadonly();
@@ -212,7 +212,7 @@ const MainToolbar = ({
           </FormGroup>
         </div>
       </Popover>
-      <IconButton edge="end" onClick={() => navigate('/settings/device')} disabled={deviceReadonly}>
+      <IconButton edge="end" onClick={() => openObjectDialog()} disabled={deviceReadonly}>
         <Tooltip
           open={!deviceReadonly && devicesLoaded && Object.keys(devices).length === 0}
           title={t('deviceRegisterFirst')}
