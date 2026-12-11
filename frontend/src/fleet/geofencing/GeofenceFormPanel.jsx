@@ -17,13 +17,12 @@ import { circleArea, defaultColor, parseCircle, validColor } from './geofenceUti
 
 const shapeHints = {
   polygon: 'Click on the map to add points. Click the first point or double-click to finish.',
-  route: 'Click on the map to add points along the road. Double-click to finish.',
   circle: 'Click on the map to set the center, then click again to set the radius.',
 };
 
 export const isFormValid = (form) => !!form.name.trim() && !!form.area && validColor(form.color);
 
-const ColorSwatch = ({ color, onChange, disabled }) => (
+export const ColorSwatch = ({ color, onChange, disabled, fallback = defaultColor }) => (
   <Box
     sx={{
       position: 'relative',
@@ -33,15 +32,15 @@ const ColorSwatch = ({ color, onChange, disabled }) => (
       flexShrink: 0,
       borderRadius: '50%',
       border: '1px solid rgba(0, 0, 0, 0.15)',
-      backgroundColor: validColor(color) ? color : defaultColor,
+      backgroundColor: validColor(color) ? color : fallback,
     }}
   >
     <input
       type="color"
-      value={validColor(color) ? color.toLowerCase() : defaultColor.toLowerCase()}
+      value={validColor(color) ? color.toLowerCase() : fallback.toLowerCase()}
       onChange={(event) => onChange(event.target.value.toUpperCase())}
       disabled={disabled}
-      aria-label="Pick background color"
+      aria-label="Pick color"
       style={{
         position: 'absolute',
         inset: 0,
@@ -79,7 +78,6 @@ const GeofenceFormPanel = ({
   const typeOptions = [
     { value: 'polygon', label: 'Polygon' },
     { value: 'circle', label: 'Circle' },
-    ...(form.type === 'route' ? [{ value: 'route', label: 'Route' }] : []),
   ];
 
   const linkedNames = linkedDevices.map((device) => device.name).join(', ');
@@ -197,17 +195,6 @@ const GeofenceFormPanel = ({
               value={radiusText ?? String(Math.round(circle.radius))}
               onChange={changeRadius}
               htmlInput={{ min: 1, step: 1, onBlur: () => setRadiusText(null) }}
-            />
-          )}
-          {form.type === 'route' && (
-            <TextInput
-              label="Corridor width (m)"
-              type="number"
-              value={form.polylineDistance}
-              onChange={(value) => setField('polylineDistance', value)}
-              placeholder="Insert distance from the route..."
-              helper="Objects within this distance of the line are inside the route."
-              htmlInput={{ min: 1, step: 1 }}
             />
           )}
           <AutocompleteInput

@@ -26,6 +26,7 @@ const defaultLayers = {
   cluster: true,
   tails: false,
   geofences: true,
+  routes: true,
   poi: true,
 };
 
@@ -60,7 +61,8 @@ const MainMap = ({
     <>
       <MapView>
         <MapOverlay />
-        {layers.geofences && <MapGeofence />}
+        {layers.geofences && <MapGeofence show="zones" />}
+        {layers.routes !== false && <MapGeofence show="routes" />}
         <MapAccuracy positions={visiblePositions} />
         <MapLiveRoutes
           deviceIds={visiblePositions.map((p) => p.deviceId)}

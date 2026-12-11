@@ -76,7 +76,6 @@ const SharingPage = lazy(() => import('./fleet/SharingPage'));
 const TasksPage = lazy(() => import('./fleet/TasksPage'));
 const ExpensesPage = lazy(() => import('./fleet/ExpensesPage'));
 const ChatPage = lazy(() => import('./fleet/ChatPage'));
-const RoutesPage = lazy(() => import('./fleet/RoutesPage'));
 const HistoryPage = lazy(() => import('./fleet/HistoryPage'));
 const FleetReportsPage = lazy(() => import('./fleet/ReportsPage'));
 const ObjectSensorsPage = lazy(() => import('./fleet/ObjectSensorsPage'));
@@ -162,7 +161,8 @@ const Navigation = () => {
           <Route path="tasks" element={<TasksPage />} />
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="chat" element={<ChatPage />} />
-          <Route path="routes" element={<RoutesPage />} />
+          <Route path="routes" element={<GeofencingPage key="route" kind="route" />} />
+          <Route path="routes/table" element={<GeofencesTablePage key="route" kind="route" />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="objects/:id/sensors" element={<ObjectSensorsPage />} />
           <Route path="objects/table" element={<ObjectsTablePage />} />
@@ -180,8 +180,8 @@ const Navigation = () => {
           <Route path="event/:id" element={<EventPage />} />
           <Route path="replay" element={<ReplayPage />} />
           <Route path="points" element={<PointsPage />} />
-          <Route path="geofences" element={<GeofencingPage />} />
-          <Route path="geofences/table" element={<GeofencesTablePage />} />
+          <Route path="geofences" element={<GeofencingPage key="geofence" />} />
+          <Route path="geofences/table" element={<GeofencesTablePage key="geofence" />} />
           <Route path="emulator" element={<EmulatorPage />} />
           <Route path="stream" element={<StreamPage />} />
 

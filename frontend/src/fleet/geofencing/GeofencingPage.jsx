@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Paper, Snackbar, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import TouchAppIcon from '@mui/icons-material/TouchApp';
+import RouteIcon from '@mui/icons-material/Route';
 import MapView, { map, useMapReady } from '../../map/core/MapView';
 import MapScale from '../../map/MapScale';
 import MapCurrentLocation from '../../map/MapCurrentLocation';
@@ -13,8 +14,9 @@ import MapPositionMarkers from '../../map/MapPositionMarkers';
 import MapDefaultCamera from '../../map/main/MapDefaultCamera';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
-import { useRestriction } from '../../common/util/permissions';
+import { usePermissionCheck, useRestriction } from '../../common/util/permissions';
 import { speedFromKnots, speedToKnots, speedUnitString } from '../../common/util/converter';
+import { formatDistance } from '../../common/util/formatter';
 import usePersistedState from '../../common/util/usePersistedState';
 import fetchOrThrow from '../../common/util/fetchOrThrow';
 import { geofencesActions } from '../../store';
@@ -23,9 +25,17 @@ import GeofenceLayer from './GeofenceLayer';
 import GeofenceDrawing from './GeofenceDrawing';
 import GeofenceListPanel from './GeofenceListPanel';
 import GeofenceFormPanel, { isFormValid } from './GeofenceFormPanel';
+import RouteFormPanel from './RouteFormPanel';
 import GeofenceGroupsDialog, { NewGroupDialog } from './GeofenceGroupsDialog';
 import useGeofences from './useGeofences';
-import { defaultColor, geofenceType, geometryBounds, validColor } from './geofenceUtil';
+import {
+  defaultColor,
+  defaultRouteColor,
+  geofenceType,
+  geometryBounds,
+  routeLengthMeters,
+  validColor,
+} from './geofenceUtil';
 import { areaToMapGeometry } from './geofenceMap';
 
 const panelWidth = 340;
@@ -36,7 +46,37 @@ const defaultLayers = {
   cluster: true,
   tails: false,
   geofences: true,
+  routes: true,
   poi: true,
+};
+
+// The page shows geofences (polygons and circles) or routes (lines), as the GPSWOX Geofencing and
+// Routes pages.
+const kinds = {
+  geofence: {
+    path: '/geofences',
+    feature: 'geofences',
+    layer: 'geofences',
+    item: 'geofence',
+    groupsTitle: 'Geofence groups',
+    texts: {
+      title: 'Geofencing',
+      add: 'Add geofence',
+      hidden: 'Geofences are hidden on the map.',
+    },
+  },
+  route: {
+    path: '/routes',
+    feature: 'routes',
+    layer: 'routes',
+    item: 'route',
+    groupsTitle: 'Route groups',
+    texts: {
+      title: 'Routes',
+      add: 'Add route',
+      hidden: 'Routes are hidden on the map.',
+    },
+  },
 };
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
@@ -56,6 +96,8 @@ const emptyForm = {
   resetKey: 0,
 };
 
+const emptyRouteForm = { ...emptyForm, type: 'route', color: defaultRouteColor };
+
 const formFromGeofence = (geofence, speedUnit) => {
   const attributes = geofence.attributes || {};
   const legacyLinks = !attributes.allDevices && !attributes.deviceId;
@@ -73,7 +115,11 @@ const formFromGeofence = (geofence, speedUnit) => {
     speedLimit: attributes.speedLimit
       ? String(Math.round(speedFromKnots(Number(attributes.speedLimit), speedUnit) * 10) / 10)
       : '',
-    color: validColor(attributes.color) ? attributes.color.toUpperCase() : defaultColor,
+    color: validColor(attributes.color)
+      ? attributes.color.toUpperCase()
+      : geofenceType(geofence.area) === 'route'
+        ? defaultRouteColor
+        : defaultColor,
     polylineDistance: attributes.polylineDistance ? String(attributes.polylineDistance) : '',
     legacyLinks,
     resetKey: 0,
@@ -98,8 +144,11 @@ const MapFit = ({ request }) => {
 
 const mapHint = (form, circleStage) => {
   if (form.area) {
-    return form.type === 'circle'
-      ? 'Change the radius in the form, or select Redraw to place the circle again.'
+    if (form.type === 'circle') {
+      return 'Change the radius in the form, or select Redraw to place the circle again.';
+    }
+    return form.type === 'route'
+      ? 'Drag the points to change the line.'
       : 'Drag the points to change the shape.';
   }
   if (form.type === 'circle') {
@@ -108,21 +157,28 @@ const mapHint = (form, circleStage) => {
       : 'Click to set the center of the circle.';
   }
   if (form.type === 'route') {
-    return 'Click to start drawing the route. Double-click to finish.';
+    return 'Click to start drawing line. Double-click to finish.';
   }
   return 'Click to start drawing shape. Click the first point to finish.';
 };
 
-const GeofencingPage = () => {
+const GeofencingPage = ({ kind = 'geofence' }) => {
   const theme = useTheme();
   const t = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
-  const readonly = useRestriction('readonly');
+  const config = kinds[kind];
+  const route = kind === 'route';
+  const can = usePermissionCheck();
+  const restricted = useRestriction('readonly');
+  // Edit permission of the client dialog: without it the page only shows the items.
+  const readonly = restricted || !can(config.feature, 'e');
+  const canRemove = !restricted && can(config.feature, 'r');
   const [searchParams, setSearchParams] = useSearchParams();
 
   const speedUnit = useAttributePreference('speedUnit', 'kmh');
+  const distanceUnit = useAttributePreference('distanceUnit', 'km');
   const devicesById = useSelector((state) => state.devices.items);
   const positionsById = useSelector((state) => state.session.positions);
   const devices = useMemo(
@@ -141,7 +197,7 @@ const GeofencingPage = () => {
     remove,
     importFile,
     exportKml,
-  } = useGeofences();
+  } = useGeofences(kind);
 
   const [layers, setLayers] = usePersistedState('mapLayers', defaultLayers);
   const [form, setForm] = useState(null);
@@ -156,7 +212,8 @@ const GeofencingPage = () => {
   const fileInputRef = useRef(null);
   const initializedRef = useRef(false);
 
-  const layerHidden = !layers.geofences;
+  // Older saved layer settings have no routes entry: routes are shown then.
+  const layerHidden = layers[config.layer] === false || (!route && !layers.geofences);
 
   const fitTo = (list, instant) => {
     const geometries = list.map((item) => areaToMapGeometry(item.area)).filter(Boolean);
@@ -174,7 +231,7 @@ const GeofencingPage = () => {
     setFocusedId(null);
     setLinkedDevices([]);
     setCircleStage('start');
-    setForm({ ...emptyForm });
+    setForm(route ? { ...emptyRouteForm } : { ...emptyForm });
   };
 
   const openEdit = useCatch(async (geofence) => {
@@ -183,8 +240,10 @@ const GeofencingPage = () => {
     setLinkedDevices([]);
     setCircleStage('start');
     setForm(formFromGeofence(geofence, speedUnit));
-    const response = await fetchOrThrow(`api/devices?geofenceId=${geofence.id}`);
-    setLinkedDevices(await response.json());
+    if (!route) {
+      const response = await fetchOrThrow(`api/devices?geofenceId=${geofence.id}`);
+      setLinkedDevices(await response.json());
+    }
   });
 
   // Links from the table view: ?new=1, ?edit=ID and ?focus=ID.
@@ -229,11 +288,42 @@ const GeofencingPage = () => {
     setForm((previous) => ({ ...previous, area: '', resetKey: previous.resetKey + 1 }));
   };
 
+  // Routes have no object field: like the GPSWOX API, a new route applies to all objects.
+  const saveRoute = async () => {
+    const { original } = form;
+    const attributes = { ...(original?.attributes || {}) };
+    attributes.color = form.color.toUpperCase();
+    if (form.groupId) attributes.groupId = form.groupId;
+    else delete attributes.groupId;
+    const corridor = Number(form.polylineDistance);
+    if (form.polylineDistance !== '' && corridor > 0) attributes.polylineDistance = corridor;
+    else delete attributes.polylineDistance;
+    if (!original) attributes.allDevices = true;
+    const item = { ...(original || {}), name: form.name.trim(), area: form.area, attributes };
+    const response = await fetchOrThrow(
+      original ? `api/geofences/${original.id}` : 'api/geofences',
+      {
+        method: original ? 'PUT' : 'POST',
+        headers: jsonHeaders,
+        body: JSON.stringify(item),
+      },
+    );
+    return response.json();
+  };
+
   const save = useCatch(async () => {
     if (!isFormValid(form)) return;
     setSaving(true);
     try {
       const { original } = form;
+      if (route) {
+        const saved = await saveRoute();
+        dispatch(geofencesActions.update([saved]));
+        setForm(null);
+        setFocusedId(saved.id);
+        setNotice(original ? 'Route saved.' : 'Route created.');
+        return;
+      }
       const attributes = { ...(original?.attributes || {}) };
       attributes.color = form.color.toUpperCase();
       if (form.groupId) attributes.groupId = form.groupId;
@@ -242,9 +332,6 @@ const GeofencingPage = () => {
       if (form.speedLimit !== '' && speed > 0)
         attributes.speedLimit = speedToKnots(speed, speedUnit);
       else delete attributes.speedLimit;
-      const corridor = Number(form.polylineDistance);
-      if (form.type === 'route' && corridor > 0) attributes.polylineDistance = corridor;
-      else delete attributes.polylineDistance;
       if (form.deviceId === '') {
         attributes.allDevices = true;
         delete attributes.deviceId;
@@ -292,7 +379,7 @@ const GeofencingPage = () => {
   });
 
   const removeOne = useCatch(async (geofence) => {
-    if (!window.confirm(`Delete geofence "${geofence.name}"?`)) return;
+    if (!window.confirm(`Delete ${config.item} "${geofence.name}"?`)) return;
     await remove([geofence]);
     if (focusedId === geofence.id) setFocusedId(null);
   });
@@ -300,7 +387,7 @@ const GeofencingPage = () => {
   const changeVisibility = useCatch((list, visible) => setVisibility(list, visible));
 
   const showAll = useCatch(async () => {
-    if (layerHidden) setLayers({ ...layers, geofences: true });
+    if (layerHidden) setLayers({ ...layers, [config.layer]: true });
     if (!readonly && geofences.length && geofences.every((item) => item.attributes?.hide)) {
       await setVisibility(geofences, true);
     }
@@ -312,7 +399,7 @@ const GeofencingPage = () => {
     if (!file) return;
     const created = await importFile(file);
     fitTo(created);
-    setNotice(`Imported ${created.length} geofence${created.length === 1 ? '' : 's'}.`);
+    setNotice(`Imported ${created.length} ${config.item}${created.length === 1 ? '' : 's'}.`);
   });
 
   const mapGeofences = geofences.filter((item) => {
@@ -402,7 +489,22 @@ const GeofencingPage = () => {
           borderRadius: panelSx.borderRadius || 3,
         }}
       >
-        {form ? (
+        {form && route && (
+          <RouteFormPanel
+            form={form}
+            setField={setField}
+            groups={groups}
+            lengthLabel={
+              form.area ? formatDistance(routeLengthMeters(form.area), distanceUnit, t) : null
+            }
+            saving={saving}
+            onBack={() => setForm(null)}
+            onSave={save}
+            onRedraw={redraw}
+            onAddGroup={() => setNewGroupOpen(true)}
+          />
+        )}
+        {form && !route && (
           <GeofenceFormPanel
             form={form}
             setField={setField}
@@ -417,11 +519,22 @@ const GeofencingPage = () => {
             onTypeChange={changeType}
             onAddGroup={() => setNewGroupOpen(true)}
           />
-        ) : (
+        )}
+        {!form && (
           <GeofenceListPanel
             geofences={geofences}
             groups={groups}
             readonly={readonly}
+            canRemove={canRemove}
+            texts={config.texts}
+            icon={route ? <RouteIcon sx={{ color: 'primary.main', fontSize: 20 }} /> : undefined}
+            secondary={
+              route
+                ? (item) =>
+                    `Route, ${formatDistance(routeLengthMeters(item.area), distanceUnit, t)}`
+                : undefined
+            }
+            itemColor={route ? defaultRouteColor : defaultColor}
             layerHidden={layerHidden}
             selectedId={focusedId}
             onShowAll={showAll}
@@ -432,7 +545,7 @@ const GeofencingPage = () => {
             onVisibility={changeVisibility}
             onFocus={focus}
             onGroups={() => setGroupsOpen(true)}
-            onTable={() => navigate('/geofences/table')}
+            onTable={() => navigate(`${config.path}/table`)}
             onImport={() => fileInputRef.current?.click()}
             onExport={() => exportKml(geofences)}
           />
@@ -453,8 +566,12 @@ const GeofencingPage = () => {
         onClose={() => setGroupsOpen(false)}
         onChanged={reloadGroups}
         onUpdate={update}
+        type={kind}
+        title={config.groupsTitle}
+        itemLabel={config.item}
       />
       <NewGroupDialog
+        type={kind}
         open={newGroupOpen}
         onClose={() => setNewGroupOpen(false)}
         onCreated={(group) => {
@@ -464,6 +581,8 @@ const GeofencingPage = () => {
         }}
       />
       <Snackbar
+        // A new message restarts the auto-hide timer of the previous one.
+        key={notice || 'none'}
         open={!!notice}
         autoHideDuration={3000}
         onClose={() => setNotice(null)}

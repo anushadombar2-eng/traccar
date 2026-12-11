@@ -3,13 +3,23 @@ import { Box } from '@mui/material';
 import { CheckField, Field, useFieldStyles } from '../objects/dialog/fields';
 import CheckList from './CheckList';
 
+// Routes are line geofences: inside a route means within its corridor.
+const sections = [
+  { id: 0, label: 'Geofences' },
+  { id: 1, label: 'Routes' },
+];
+
 // Limits the alert to objects inside (zone in) or outside (zone out) the selected geofences.
 const GeofencingTab = ({ zone, setZone }) => {
   const { classes } = useFieldStyles();
   const geofences = useSelector((state) => state.geofences.items);
 
   const items = Object.values(geofences)
-    .map((item) => ({ id: String(item.id), label: item.name }))
+    .map((item) => ({
+      id: String(item.id),
+      label: item.name,
+      groupId: item.area?.startsWith('LINESTRING') ? 1 : 0,
+    }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
   return (
@@ -38,9 +48,10 @@ const GeofencingTab = ({ zone, setZone }) => {
       >
         <CheckList
           items={items}
+          groups={sections}
           selected={zone.zoneIds}
           onChange={(zoneIds) => setZone({ ...zone, zoneIds })}
-          emptyText="No geofences yet. Draw them on the Geofencing page."
+          emptyText="No geofences or routes yet. Draw them on the Geofencing or Routes page."
         />
       </Field>
     </div>

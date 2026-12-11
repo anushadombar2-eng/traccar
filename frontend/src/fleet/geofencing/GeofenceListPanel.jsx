@@ -29,10 +29,25 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import DownloadIcon from '@mui/icons-material/Download';
 import { defaultColor, geofenceType, typeLabels } from './geofenceUtil';
 
+const defaultTexts = {
+  title: 'Geofencing',
+  add: 'Add geofence',
+  hidden: 'Geofences are hidden on the map.',
+};
+
+const defaultSecondary = (item) => typeLabels[geofenceType(item.area)];
+
+// Map panel list of geofences or routes, grouped like the GPSWOX lists. `readonly` hides the edit
+// actions, `canRemove` the delete action.
 const GeofenceListPanel = ({
   geofences,
   groups,
   readonly,
+  canRemove = !readonly,
+  texts = defaultTexts,
+  icon = <PolylineIcon sx={{ color: 'primary.main', fontSize: 20 }} />,
+  secondary = defaultSecondary,
+  itemColor = defaultColor,
   layerHidden,
   selectedId,
   onShowAll,
@@ -106,9 +121,9 @@ const GeofenceListPanel = ({
         >
           <ArrowBackIosNewIcon sx={{ fontSize: 16 }} />
         </IconButton>
-        <PolylineIcon sx={{ color: 'primary.main', fontSize: 20 }} />
+        {icon}
         <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', flexGrow: 1 }}>
-          Geofencing
+          {texts.title}
         </Typography>
         <IconButton
           size="small"
@@ -182,9 +197,10 @@ const GeofenceListPanel = ({
           </IconButton>
         </Tooltip>
         {!readonly && (
-          <Tooltip title="Add geofence">
+          <Tooltip title={texts.add}>
             <IconButton
               onClick={onAdd}
+              aria-label={texts.add}
               sx={{
                 borderRadius: 2,
                 backgroundColor: 'primary.main',
@@ -221,7 +237,7 @@ const GeofenceListPanel = ({
         >
           <VisibilityOffOutlinedIcon sx={{ fontSize: 18, color: '#d97706' }} />
           <Typography sx={{ fontSize: '0.8125rem', fontWeight: 600, flexGrow: 1 }}>
-            Geofences are hidden on the map.
+            {texts.hidden}
           </Typography>
           <Button
             size="small"
@@ -296,7 +312,7 @@ const GeofenceListPanel = ({
                         borderRadius: 0.5,
                         mr: 1,
                         flexShrink: 0,
-                        backgroundColor: item.attributes?.color || defaultColor,
+                        backgroundColor: item.attributes?.color || itemColor,
                       }}
                     />
                     <Box
@@ -307,20 +323,28 @@ const GeofenceListPanel = ({
                         {item.name}
                       </Typography>
                       <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        {typeLabels[geofenceType(item.area)]}
+                        {secondary(item)}
                       </Typography>
                     </Box>
-                    {!readonly && (
+                    {(!readonly || canRemove) && (
                       <Box
                         className="actions"
                         sx={{ display: 'flex', opacity: { xs: 1, md: 0.35 } }}
                       >
-                        <IconButton size="small" onClick={() => onEdit(item)} aria-label="Edit">
-                          <EditIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
-                        <IconButton size="small" onClick={() => onDelete(item)} aria-label="Delete">
-                          <DeleteIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
+                        {!readonly && (
+                          <IconButton size="small" onClick={() => onEdit(item)} aria-label="Edit">
+                            <EditIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        )}
+                        {canRemove && (
+                          <IconButton
+                            size="small"
+                            onClick={() => onDelete(item)}
+                            aria-label="Delete"
+                          >
+                            <DeleteIcon sx={{ fontSize: 18 }} />
+                          </IconButton>
+                        )}
                       </Box>
                     )}
                   </Box>

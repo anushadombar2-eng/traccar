@@ -110,6 +110,7 @@ const MainPage = () => {
     cluster: true,
     tails: false,
     geofences: true,
+    routes: true,
     poi: true,
   });
 

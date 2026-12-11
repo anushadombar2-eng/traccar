@@ -7,6 +7,7 @@ import LabelIcon from '@mui/icons-material/Label';
 import DrawIcon from '@mui/icons-material/Draw';
 import PlaceIcon from '@mui/icons-material/Place';
 import RouteIcon from '@mui/icons-material/Route';
+import AltRouteIcon from '@mui/icons-material/AltRoute';
 import BubbleChartIcon from '@mui/icons-material/BubbleChart';
 import CenterFocusStrongIcon from '@mui/icons-material/CenterFocusStrong';
 import { useEffect, useState } from 'react';
@@ -75,7 +76,9 @@ const MapToolbar = ({ top, layers, setLayers, onFitAll }) => {
     return () => document.removeEventListener('fullscreenchange', listener);
   }, []);
 
-  const toggle = (key) => setLayers({ ...layers, [key]: !layers[key] });
+  // Layers missing from older saved settings (routes) count as shown.
+  const shown = (key) => layers[key] !== false && (key === 'routes' || !!layers[key]);
+  const toggle = (key) => setLayers({ ...layers, [key]: !shown(key) });
 
   return (
     <div className={classes.root}>
@@ -108,6 +111,9 @@ const MapToolbar = ({ top, layers, setLayers, onFitAll }) => {
         </ToolButton>
         <ToolButton title="Geofences" active={layers.geofences} onClick={() => toggle('geofences')}>
           <DrawIcon />
+        </ToolButton>
+        <ToolButton title="Routes" active={shown('routes')} onClick={() => toggle('routes')}>
+          <AltRouteIcon />
         </ToolButton>
         <ToolButton title="POI" active={layers.poi} onClick={() => toggle('poi')}>
           <PlaceIcon />

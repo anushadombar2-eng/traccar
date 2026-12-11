@@ -21,29 +21,32 @@ import fetchOrThrow from '../../common/util/fetchOrThrow';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
-export const createGeofenceGroup = async (name) => {
+// Group types of the item groups: "geofence" for the Geofencing page, "route" for the Routes page.
+export const createGeofenceGroup = async (name, type = 'geofence') => {
   const response = await fetchOrThrow('api/itemgroups', {
     method: 'POST',
     headers: jsonHeaders,
-    body: JSON.stringify({ name: name.trim(), type: 'geofence', attributes: {} }),
+    body: JSON.stringify({ name: name.trim(), type, attributes: {} }),
   });
   return response.json();
 };
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 const inputSx = {
   '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: '0.875rem' },
   '& .MuiOutlinedInput-notchedOutline': { borderColor: '#dde3e8' },
 };
 
-// Small dialog opened from the "+" next to the group field of the geofence form.
-export const NewGroupDialog = ({ open, onClose, onCreated }) => {
+// Small dialog opened from the "+" next to the group field of the geofence or route form.
+export const NewGroupDialog = ({ open, onClose, onCreated, type = 'geofence' }) => {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
   const create = useCatch(async () => {
     setBusy(true);
     try {
-      const group = await createGeofenceGroup(name);
+      const group = await createGeofenceGroup(name, type);
       setName('');
       onCreated(group);
     } finally {
@@ -85,7 +88,7 @@ export const NewGroupDialog = ({ open, onClose, onCreated }) => {
   );
 };
 
-// Lists the geofence groups with rename, delete and add.
+// Lists the geofence (or route) groups with rename, delete and add.
 const GeofenceGroupsDialog = ({
   open,
   groups,
@@ -94,6 +97,9 @@ const GeofenceGroupsDialog = ({
   onClose,
   onChanged,
   onUpdate,
+  type = 'geofence',
+  title = 'Geofence groups',
+  itemLabel = 'geofence',
 }) => {
   const [names, setNames] = useState(() => ({}));
   const [newName, setNewName] = useState('');
@@ -111,7 +117,7 @@ const GeofenceGroupsDialog = ({
 
   const add = useCatch(() =>
     run(async () => {
-      await createGeofenceGroup(newName);
+      await createGeofenceGroup(newName, type);
       setNewName('');
     }),
   );
@@ -134,7 +140,7 @@ const GeofenceGroupsDialog = ({
   const remove = useCatch(async (group) => {
     const members = geofences.filter((item) => Number(item.attributes?.groupId) === group.id);
     const question = members.length
-      ? `Delete group "${group.name}"? Its ${members.length} geofence(s) will become ungrouped.`
+      ? `Delete group "${group.name}"? Its ${plural(members.length, itemLabel)} will become ungrouped.`
       : `Delete group "${group.name}"?`;
     if (!window.confirm(question)) return;
     await run(async () => {
@@ -152,7 +158,7 @@ const GeofenceGroupsDialog = ({
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 700 }}>
         <FolderOutlinedIcon color="primary" />
         <Box component="span" sx={{ flexGrow: 1, fontSize: '1rem' }}>
-          Geofence groups
+          {title}
         </Box>
         <IconButton size="small" onClick={onClose} aria-label="Close">
           <CloseIcon fontSize="small" />
@@ -188,7 +194,7 @@ const GeofenceGroupsDialog = ({
                   minWidth: 72,
                 }}
               >
-                {count} geofence{count === 1 ? '' : 's'}
+                {plural(count, itemLabel)}
               </Typography>
               {!readonly && (
                 <>
@@ -223,7 +229,7 @@ const GeofenceGroupsDialog = ({
         })}
         {!groups.length && (
           <Typography sx={{ color: 'text.secondary', fontSize: '0.875rem', py: 1 }}>
-            No groups yet. Groups keep long geofence lists in folders.
+            {`No groups yet. Groups keep long ${itemLabel} lists in folders.`}
           </Typography>
         )}
         {!readonly && (

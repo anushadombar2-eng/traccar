@@ -410,8 +410,8 @@ const GpswoxLayout = ({ children }) => {
           label: 'Routes',
           icon: <RouteIcon />,
           path: '/routes',
-          matches: ['/routes', '/reports/route'],
-          hidden: disableReports || !can('routes'),
+          matches: ['/routes'],
+          hidden: !can('routes'),
         },
         {
           label: 'POI',

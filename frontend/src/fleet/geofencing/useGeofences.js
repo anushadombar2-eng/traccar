@@ -3,7 +3,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import { geofencesActions } from '../../store';
 import { useAsyncTask } from '../../reactHelper';
 import fetchOrThrow from '../../common/util/fetchOrThrow';
-import { defaultColor, downloadText, geofencesToKml, parseGeofenceFile } from './geofenceUtil';
+import {
+  defaultColor,
+  defaultRouteColor,
+  downloadText,
+  geofencesToKml,
+  matchesKind,
+  parseGeofenceFile,
+} from './geofenceUtil';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
@@ -15,17 +22,37 @@ const readFile = (file) =>
     reader.readAsText(file);
   });
 
-// Geofences of the current user, their groups and the list actions shared by the map and table views.
-const useGeofences = () => {
+const kindTexts = {
+  geofence: {
+    empty: 'No polygons or circles found in the file. Lines are imported on the Routes page.',
+    file: 'geofences.kml',
+    title: 'Geofences',
+    color: defaultColor,
+  },
+  route: {
+    empty: 'No lines found in the file. Polygons and circles are imported on the Geofencing page.',
+    file: 'routes.kml',
+    title: 'Routes',
+    color: defaultRouteColor,
+  },
+};
+
+// Geofences (kind "geofence": polygons and circles) or routes (kind "route": lines) of the current
+// user, their groups and the list actions shared by the map and table views.
+const useGeofences = (kind = 'geofence') => {
   const dispatch = useDispatch();
   const items = useSelector((state) => state.geofences.items);
   const [loaded, setLoaded] = useState(false);
   const [groups, setGroups] = useState([]);
   const [groupsKey, reloadGroups] = useReducer((value) => value + 1, 0);
+  const texts = kindTexts[kind];
 
   const geofences = useMemo(
-    () => Object.values(items).sort((a, b) => a.name.localeCompare(b.name)),
-    [items],
+    () =>
+      Object.values(items)
+        .filter((item) => matchesKind(kind, item.area))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [items, kind],
   );
 
   useAsyncTask(
@@ -43,12 +70,10 @@ const useGeofences = () => {
       const response = await fetchOrThrow('api/itemgroups', { signal });
       const list = await response.json();
       setGroups(
-        list
-          .filter((group) => group.type === 'geofence')
-          .sort((a, b) => a.name.localeCompare(b.name)),
+        list.filter((group) => group.type === kind).sort((a, b) => a.name.localeCompare(b.name)),
       );
     },
-    [groupsKey],
+    [groupsKey, kind],
   );
 
   const update = async (geofence) => {
@@ -81,16 +106,22 @@ const useGeofences = () => {
       }
     } finally {
       if (removed.size) {
-        dispatch(geofencesActions.refresh(geofences.filter((item) => !removed.has(item.id))));
+        // The store keeps geofences and routes, so only the removed items are dropped.
+        dispatch(
+          geofencesActions.refresh(Object.values(items).filter((item) => !removed.has(item.id))),
+        );
       }
     }
   };
 
-  // Creates geofences from a KML, GeoJSON or GPX file. They apply to all objects, as new ones do.
+  // Creates geofences or routes from a KML, GeoJSON or GPX file. They apply to all objects, as new
+  // ones do.
   const importFile = async (file) => {
-    const parsed = parseGeofenceFile(file.name, await readFile(file));
+    const parsed = parseGeofenceFile(file.name, await readFile(file)).filter((item) =>
+      matchesKind(kind, item.area),
+    );
     if (!parsed.length) {
-      throw new Error('No polygons, circles or routes found in the file.');
+      throw new Error(texts.empty);
     }
     const created = [];
     try {
@@ -101,7 +132,7 @@ const useGeofences = () => {
           body: JSON.stringify({
             name: item.name,
             area: item.area,
-            attributes: { color: item.color || defaultColor, allDevices: true },
+            attributes: { color: item.color || texts.color, allDevices: true },
           }),
         });
         created.push(await response.json());
@@ -113,7 +144,11 @@ const useGeofences = () => {
   };
 
   const exportKml = (list) => {
-    downloadText('geofences.kml', geofencesToKml(list), 'application/vnd.google-earth.kml+xml');
+    downloadText(
+      texts.file,
+      geofencesToKml(list, texts.title),
+      'application/vnd.google-earth.kml+xml',
+    );
   };
 
   return {

@@ -3,10 +3,11 @@ import { useTranslation } from '../../common/components/LocalizationProvider';
 import { map } from '../../map/core/MapView';
 import useMapLayer from '../../map/core/useMapLayer';
 import { findFonts } from '../../map/core/mapUtil';
-import { defaultColor, validColor } from './geofenceUtil';
+import { defaultColor, defaultRouteColor, isRouteArea, validColor } from './geofenceUtil';
 import { areaToMapGeometry } from './geofenceMap';
 
-// Geofences shown on the geofencing map, filled with their background color.
+// Geofences shown on the geofencing map, filled with their background color. Routes are drawn as
+// thicker lines with the name along the line.
 const GeofenceLayer = ({ geofences, selectedId, onClick }) => {
   const t = useTranslation();
   const onClickRef = useRef(onClick);
@@ -16,6 +17,10 @@ const GeofenceLayer = ({ geofences, selectedId, onClick }) => {
     .map((geofence) => {
       const geometry = areaToMapGeometry(geofence.area);
       const color = geofence.attributes?.color;
+      const route = isRouteArea(geofence.area);
+      const width = route ? 4 : 2;
+      let fallback = defaultColor;
+      if (route) fallback = defaultRouteColor;
       return geometry
         ? {
             type: 'Feature',
@@ -24,8 +29,8 @@ const GeofenceLayer = ({ geofences, selectedId, onClick }) => {
             properties: {
               id: geofence.id,
               name: geofence.name,
-              color: validColor(color) ? color : defaultColor,
-              width: geofence.id === selectedId ? 4 : 2,
+              color: validColor(color) ? color : fallback,
+              width: geofence.id === selectedId ? width + 2 : width,
               opacity: geofence.id === selectedId ? 0.4 : 0.25,
             },
           }
@@ -52,15 +57,31 @@ const GeofenceLayer = ({ geofences, selectedId, onClick }) => {
         key: 'line',
         type: 'line',
         metadata: { 'traccar:title': t('sharedGeofences') },
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] },
         on: { click },
       },
       {
         key: 'title',
         type: 'symbol',
+        filter: ['all', ['==', '$type', 'Polygon']],
         metadata: { 'traccar:title': t('sharedGeofences') },
         layout: { 'text-field': '{name}', 'text-font': findFonts(map), 'text-size': 12 },
         paint: { 'text-halo-color': 'white', 'text-halo-width': 1 },
+      },
+      {
+        key: 'title-line',
+        type: 'symbol',
+        filter: ['all', ['==', '$type', 'LineString']],
+        metadata: { 'traccar:title': t('sharedGeofences') },
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': '{name}',
+          'text-font': findFonts(map),
+          'text-size': 12,
+          'text-offset': [0, -0.9],
+        },
+        paint: { 'text-halo-color': 'white', 'text-halo-width': 1.5 },
       },
     ],
     layersDeps: [t],

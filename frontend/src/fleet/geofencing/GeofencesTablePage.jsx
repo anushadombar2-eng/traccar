@@ -33,21 +33,42 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import FleetPage from '../FleetPage';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
-import { useRestriction } from '../../common/util/permissions';
+import { usePermissionCheck, useRestriction } from '../../common/util/permissions';
 import { speedFromKnots, speedUnitString } from '../../common/util/converter';
+import { formatDistance } from '../../common/util/formatter';
 import { useCatch } from '../../reactHelper';
 import useGeofences from './useGeofences';
-import { defaultColor, geofenceType, typeLabels, validColor } from './geofenceUtil';
+import {
+  defaultColor,
+  defaultRouteColor,
+  geofenceType,
+  routeLengthMeters,
+  typeLabels,
+  validColor,
+} from './geofenceUtil';
 
 const outlinedButtonSx = { minWidth: 44, px: 1.25, borderRadius: 2 };
 
-const GeofencesTablePage = () => {
+const kinds = {
+  geofence: { path: '/geofences', feature: 'geofences', title: 'Geofencing', item: 'geofence' },
+  route: { path: '/routes', feature: 'routes', title: 'Routes', item: 'route' },
+};
+
+// Table view of the geofences or the routes ("Routes / List" in GPSWOX).
+const GeofencesTablePage = ({ kind = 'geofence' }) => {
   const navigate = useNavigate();
   const t = useTranslation();
-  const readonly = useRestriction('readonly');
+  const config = kinds[kind];
+  const route = kind === 'route';
+  const can = usePermissionCheck();
+  const restricted = useRestriction('readonly');
+  const readonly = restricted || !can(config.feature, 'e');
+  const canRemove = !restricted && can(config.feature, 'r');
   const speedUnit = useAttributePreference('speedUnit', 'kmh');
+  const distanceUnit = useAttributePreference('distanceUnit', 'km');
   const devices = useSelector((state) => state.devices.items);
-  const { geofences, groups, setVisibility, remove, importFile, exportKml } = useGeofences();
+  const { geofences, groups, setVisibility, remove, importFile, exportKml } = useGeofences(kind);
+  const fallbackColor = route ? defaultRouteColor : defaultColor;
 
   const [keyword, setKeyword] = useState('');
   const [sort, setSort] = useState({ key: 'name', direction: 'asc' });
@@ -69,6 +90,8 @@ const GeofencesTablePage = () => {
           return item.attributes?.hide ? 1 : 0;
         case 'type':
           return typeLabels[geofenceType(item.area)];
+        case 'length':
+          return routeLengthMeters(item.area);
         case 'group':
           return groupName(item).toLowerCase();
         default:
@@ -122,8 +145,8 @@ const GeofencesTablePage = () => {
   const removeRows = useCatch(async (list) => {
     const question =
       list.length === 1
-        ? `Delete geofence "${list[0].name}"?`
-        : `Delete ${list.length} selected geofences?`;
+        ? `Delete ${config.item} "${list[0].name}"?`
+        : `Delete ${list.length} selected ${config.item}s?`;
     if (!window.confirm(question)) return;
     await remove(list);
     setSelected(new Set());
@@ -134,7 +157,7 @@ const GeofencesTablePage = () => {
     event.target.value = '';
     if (!file) return;
     const created = await importFile(file);
-    setNotice(`Imported ${created.length} geofence${created.length === 1 ? '' : 's'}.`);
+    setNotice(`Imported ${created.length} ${config.item}${created.length === 1 ? '' : 's'}.`);
   });
 
   const sortable = (key, label) => (
@@ -170,12 +193,12 @@ const GeofencesTablePage = () => {
         }}
       />
       {!readonly && (
-        <Tooltip title="Add geofence">
+        <Tooltip title={`Add ${config.item}`}>
           <Button
             variant="contained"
-            onClick={() => navigate('/geofences?new=1')}
+            onClick={() => navigate(`${config.path}?new=1`)}
             sx={outlinedButtonSx}
-            aria-label="Add geofence"
+            aria-label={`Add ${config.item}`}
           >
             <AddIcon />
           </Button>
@@ -209,7 +232,7 @@ const GeofencesTablePage = () => {
       <Tooltip title="Map view">
         <Button
           variant="outlined"
-          onClick={() => navigate('/geofences')}
+          onClick={() => navigate(config.path)}
           sx={outlinedButtonSx}
           aria-label="Map view"
         >
@@ -220,8 +243,8 @@ const GeofencesTablePage = () => {
   );
 
   return (
-    <FleetPage title="Geofencing" subtitle="List" actions={actions}>
-      {selectedRows.length > 0 && !readonly && (
+    <FleetPage title={config.title} subtitle="List" actions={actions}>
+      {selectedRows.length > 0 && (!readonly || canRemove) && (
         <Box
           sx={{
             display: 'flex',
@@ -238,31 +261,37 @@ const GeofencesTablePage = () => {
           <Typography sx={{ fontSize: '0.875rem', fontWeight: 600, flexGrow: 1 }}>
             {selectedRows.length} selected
           </Typography>
-          <Button
-            size="small"
-            startIcon={<VisibilityOutlinedIcon />}
-            onClick={() => changeVisibility(selectedRows, true)}
-            sx={{ textTransform: 'none' }}
-          >
-            Show
-          </Button>
-          <Button
-            size="small"
-            startIcon={<VisibilityOffOutlinedIcon />}
-            onClick={() => changeVisibility(selectedRows, false)}
-            sx={{ textTransform: 'none' }}
-          >
-            Hide
-          </Button>
-          <Button
-            size="small"
-            color="error"
-            startIcon={<DeleteIcon />}
-            onClick={() => removeRows(selectedRows)}
-            sx={{ textTransform: 'none' }}
-          >
-            Delete
-          </Button>
+          {!readonly && (
+            <>
+              <Button
+                size="small"
+                startIcon={<VisibilityOutlinedIcon />}
+                onClick={() => changeVisibility(selectedRows, true)}
+                sx={{ textTransform: 'none' }}
+              >
+                Show
+              </Button>
+              <Button
+                size="small"
+                startIcon={<VisibilityOffOutlinedIcon />}
+                onClick={() => changeVisibility(selectedRows, false)}
+                sx={{ textTransform: 'none' }}
+              >
+                Hide
+              </Button>
+            </>
+          )}
+          {canRemove && (
+            <Button
+              size="small"
+              color="error"
+              startIcon={<DeleteIcon />}
+              onClick={() => removeRows(selectedRows)}
+              sx={{ textTransform: 'none' }}
+            >
+              Delete
+            </Button>
+          )}
         </Box>
       )}
       <TableContainer>
@@ -282,11 +311,17 @@ const GeofencesTablePage = () => {
               </TableCell>
               <TableCell>{sortable('visible', 'Visible')}</TableCell>
               <TableCell>{sortable('name', 'Name')}</TableCell>
-              <TableCell>{sortable('type', 'Type')}</TableCell>
+              {!route && <TableCell>{sortable('type', 'Type')}</TableCell>}
               <TableCell>{sortable('group', 'Group')}</TableCell>
               <TableCell>Color</TableCell>
-              <TableCell>{`Speed limit (${speedUnitString(speedUnit, t)})`}</TableCell>
-              <TableCell>Objects</TableCell>
+              {route ? (
+                <TableCell>{sortable('length', 'Length')}</TableCell>
+              ) : (
+                <>
+                  <TableCell>{`Speed limit (${speedUnitString(speedUnit, t)})`}</TableCell>
+                  <TableCell>Objects</TableCell>
+                </>
+              )}
               <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -294,7 +329,7 @@ const GeofencesTablePage = () => {
             {rows.map((item) => {
               const color = validColor(item.attributes?.color)
                 ? item.attributes.color
-                : defaultColor;
+                : fallbackColor;
               const speedLimit = Number(item.attributes?.speedLimit);
               return (
                 <TableRow key={item.id} hover selected={selected.has(item.id)}>
@@ -314,7 +349,7 @@ const GeofencesTablePage = () => {
                     />
                   </TableCell>
                   <TableCell sx={{ fontWeight: 500 }}>{item.name}</TableCell>
-                  <TableCell>{typeLabels[geofenceType(item.area)]}</TableCell>
+                  {!route && <TableCell>{typeLabels[geofenceType(item.area)]}</TableCell>}
                   <TableCell>{groupNames[Number(item.attributes?.groupId)] || '—'}</TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -330,15 +365,23 @@ const GeofencesTablePage = () => {
                       <Typography sx={{ fontSize: '0.8125rem' }}>{color.toUpperCase()}</Typography>
                     </Box>
                   </TableCell>
-                  <TableCell>
-                    {speedLimit > 0 ? Math.round(speedFromKnots(speedLimit, speedUnit)) : '—'}
-                  </TableCell>
-                  <TableCell>{objectsLabel(item)}</TableCell>
+                  {route ? (
+                    <TableCell>
+                      {formatDistance(routeLengthMeters(item.area), distanceUnit, t)}
+                    </TableCell>
+                  ) : (
+                    <>
+                      <TableCell>
+                        {speedLimit > 0 ? Math.round(speedFromKnots(speedLimit, speedUnit)) : '—'}
+                      </TableCell>
+                      <TableCell>{objectsLabel(item)}</TableCell>
+                    </>
+                  )}
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <Tooltip title="Show on map">
                       <IconButton
                         size="small"
-                        onClick={() => navigate(`/geofences?focus=${item.id}`)}
+                        onClick={() => navigate(`${config.path}?focus=${item.id}`)}
                       >
                         <MapIcon fontSize="small" />
                       </IconButton>
@@ -348,7 +391,7 @@ const GeofencesTablePage = () => {
                         <Tooltip title="Edit">
                           <IconButton
                             size="small"
-                            onClick={() => navigate(`/geofences?edit=${item.id}`)}
+                            onClick={() => navigate(`${config.path}?edit=${item.id}`)}
                           >
                             <EditIcon fontSize="small" />
                           </IconButton>
@@ -361,12 +404,14 @@ const GeofencesTablePage = () => {
                             <TuneIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Delete">
-                          <IconButton size="small" color="error" onClick={() => removeRows([item])}>
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
                       </>
+                    )}
+                    {canRemove && (
+                      <Tooltip title="Delete">
+                        <IconButton size="small" color="error" onClick={() => removeRows([item])}>
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                     )}
                   </TableCell>
                 </TableRow>
@@ -389,6 +434,8 @@ const GeofencesTablePage = () => {
         onChange={handleImport}
       />
       <Snackbar
+        // A new message restarts the auto-hide timer of the previous one.
+        key={notice || 'none'}
         open={!!notice}
         autoHideDuration={3000}
         onClose={() => setNotice(null)}
