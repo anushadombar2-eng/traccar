@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { Field, TextInput, useFieldStyles } from '../objects/dialog/fields';
+import { CheckField, Field, TextInput, useFieldStyles } from '../objects/dialog/fields';
 import CheckList from './CheckList';
 
-const DevicesTab = ({ name, setName, deviceIds, setDeviceIds }) => {
+const DevicesTab = ({ name, setName, deviceIds, setDeviceIds, always, setAlways }) => {
   const { classes } = useFieldStyles();
   const devices = useSelector((state) => state.devices.items);
   const groups = useSelector((state) => state.groups.items);
@@ -40,13 +40,20 @@ const DevicesTab = ({ name, setName, deviceIds, setDeviceIds }) => {
         placeholder="Insert name..."
       />
       <Field label="Devices">
-        <CheckList
-          items={items}
-          groups={sections}
-          selected={deviceIds}
-          onChange={setDeviceIds}
-          emptyText="No objects found."
+        <CheckField
+          label="All objects, including objects added later"
+          checked={always}
+          onChange={setAlways}
         />
+        {!always && (
+          <CheckList
+            items={items}
+            groups={sections}
+            selected={deviceIds}
+            onChange={setDeviceIds}
+            emptyText="No objects found."
+          />
+        )}
       </Field>
     </div>
   );

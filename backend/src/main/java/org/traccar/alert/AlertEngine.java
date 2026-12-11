@@ -24,6 +24,7 @@ import org.traccar.model.Notification;
 import org.traccar.model.Permission;
 import org.traccar.model.Point;
 import org.traccar.model.Position;
+import org.traccar.model.User;
 import org.traccar.storage.Storage;
 import org.traccar.storage.StorageException;
 import org.traccar.storage.query.Columns;
@@ -342,8 +343,36 @@ public class AlertEngine {
     }
 
     /**
+     * Alerts for all objects apply to the objects linked to the users of the alert.
+     */
+    private void addAlwaysLinks(Map<Long, Notification> notifications, List<Permission> links)
+            throws StorageException {
+        if (notifications.values().stream().noneMatch(Notification::getAlways)) {
+            return;
+        }
+        Set<String> existing = links.stream()
+                .map(link -> key(link.getOwnerId(), link.getPropertyId())).collect(Collectors.toSet());
+        List<Permission> userNotifications = storage.getPermissions(
+                List.of(new Permission(User.class, 0, Notification.class, 0)));
+        List<Permission> userDevices = storage.getPermissions(List.of(new Permission(User.class, 0, Device.class, 0)));
+        for (Permission userNotification : userNotifications) {
+            Notification notification = notifications.get(userNotification.getPropertyId());
+            if (notification == null || !notification.getAlways()) {
+                continue;
+            }
+            for (Permission userDevice : userDevices) {
+                if (userDevice.getOwnerId() == userNotification.getOwnerId()
+                        && existing.add(key(userDevice.getPropertyId(), notification.getId()))) {
+                    links.add(new Permission(Device.class, userDevice.getPropertyId(),
+                            Notification.class, notification.getId()));
+                }
+            }
+        }
+    }
+
+    /**
      * Scheduled evaluation for objects that do not report often: long stops, offline time, distance per period
-     * and expiration dates. Only alerts linked directly to objects are checked here.
+     * and expiration dates. Alerts linked to objects and alerts for all objects of their users are checked.
      */
     public Map<Event, Position> check(long now) throws StorageException {
         long from = lastCheck > 0 ? lastCheck : now - MINUTE;
@@ -357,8 +386,10 @@ public class AlertEngine {
             }
         }
 
-        List<Permission> links = storage.getPermissions(List.of(new Permission(Device.class, 0, Notification.class, 0)))
-                .stream().filter(link -> notifications.containsKey(link.getPropertyId())).toList();
+        List<Permission> links = new ArrayList<>(
+                storage.getPermissions(List.of(new Permission(Device.class, 0, Notification.class, 0)))
+                        .stream().filter(link -> notifications.containsKey(link.getPropertyId())).toList());
+        addAlwaysLinks(notifications, links);
         Set<String> activeKeys = links.stream()
                 .map(link -> key(link.getOwnerId(), link.getPropertyId())).collect(Collectors.toSet());
         states.keySet().removeIf(stateKey -> !activeKeys.contains(stateKey));

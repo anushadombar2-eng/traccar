@@ -111,6 +111,7 @@ const AlertDialog = ({ notificationId, onClose, onSaved }) => {
   const [notification, setNotification] = useState(null);
   const [name, setName] = useState('');
   const [deviceIds, setDeviceIds] = useState(() => new Set());
+  const [always, setAlways] = useState(false);
   const [initialDeviceIds, setInitialDeviceIds] = useState(() => new Set());
   const [typeId, setTypeId] = useState(null);
   const [params, setParams] = useState({});
@@ -144,6 +145,7 @@ const AlertDialog = ({ notificationId, onClose, onSaved }) => {
         const detected = detectAlertType(item);
         setNotification(item);
         setName(item.description || '');
+        setAlways(!!item.always);
         const linkedIds = new Set(linked.map((device) => device.id));
         setDeviceIds(linkedIds);
         setInitialDeviceIds(new Set(linkedIds));
@@ -196,7 +198,7 @@ const AlertDialog = ({ notificationId, onClose, onSaved }) => {
     if (!name.trim()) {
       return { tab: 'devices', message: 'Insert a name.' };
     }
-    if (!deviceIds.size) {
+    if (!always && !deviceIds.size) {
       return { tab: 'devices', message: 'Select at least one object.' };
     }
     if (!alertType) {
@@ -322,7 +324,7 @@ const AlertDialog = ({ notificationId, onClose, onSaved }) => {
         ...(notification || {}),
         type: alertType.notificationType ? alertType.notificationType(params) : alertType.type,
         description: name.trim(),
-        always: false,
+        always,
         notificators: channelTypes.length ? channelTypes.join(',') : null,
         commandId: useCommand ? commandId : 0,
         attributes: buildAttributes(),
@@ -410,6 +412,8 @@ const AlertDialog = ({ notificationId, onClose, onSaved }) => {
             setName={setName}
             deviceIds={deviceIds}
             setDeviceIds={setDeviceIds}
+            always={always}
+            setAlways={setAlways}
           />
         );
     }
