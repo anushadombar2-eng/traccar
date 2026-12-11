@@ -62,7 +62,7 @@ public class GeofenceEventHandler extends BasePositionEventHandler {
         }
 
         if (segmentCrossingEnabled && lastPosition != null) {
-            for (Geofence geofence : cacheManager.getDeviceObjects(position.getDeviceId(), Geofence.class)) {
+            for (Geofence geofence : cacheManager.getDeviceGeofences(position.getDeviceId())) {
                 if (!oldGeofences.contains(geofence.getId()) && !newGeofences.contains(geofence.getId())
                         && geofence.containsSegment(lastPosition, position)) {
                     handleEvent(Event.TYPE_GEOFENCE_CROSSED, position, geofence, callback);

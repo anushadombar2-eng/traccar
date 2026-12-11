@@ -22,6 +22,7 @@ import org.traccar.helper.LogAction;
 import org.traccar.helper.model.PositionUtil;
 import org.traccar.model.Device;
 import org.traccar.model.DeviceAccumulators;
+import org.traccar.model.Geofence;
 import org.traccar.model.LinkedDevice;
 import org.traccar.model.Notification;
 import org.traccar.model.Position;
@@ -95,6 +96,7 @@ public class DeviceResource extends BaseObjectResource<Device> {
             @QueryParam("id") List<Long> deviceIds,
             @QueryParam("deviceId") long linkedFromDeviceId,
             @QueryParam("notificationId") long notificationId,
+            @QueryParam("geofenceId") long geofenceId,
             @QueryParam("excludeAttributes") boolean excludeAttributes,
             @QueryParam("limit") int limit, @QueryParam("offset") int offset,
             @QueryParam("keyword") String keyword) throws StorageException {
@@ -147,6 +149,12 @@ public class DeviceResource extends BaseObjectResource<Device> {
                 permissionsService.checkPermission(Notification.class, getUserId(), notificationId);
                 conditions.add(new Condition.Permission(
                         Device.class, Notification.class, notificationId).excludeGroups());
+            }
+
+            if (geofenceId > 0) {
+                permissionsService.checkPermission(Geofence.class, getUserId(), geofenceId);
+                conditions.add(new Condition.Permission(
+                        Device.class, Geofence.class, geofenceId).excludeGroups());
             }
 
             if (keyword != null && !keyword.isEmpty()) {

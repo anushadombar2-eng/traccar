@@ -47,7 +47,8 @@ const RegisterPage = lazy(() => import('./login/RegisterPage'));
 const UnsubscribePage = lazy(() => import('./login/UnsubscribePage'));
 const ResetPasswordPage = lazy(() => import('./login/ResetPasswordPage'));
 const PointsPage = lazy(() => import('./other/PointsPage'));
-const GeofencesPage = lazy(() => import('./other/GeofencesPage'));
+const GeofencingPage = lazy(() => import('./fleet/geofencing/GeofencingPage'));
+const GeofencesTablePage = lazy(() => import('./fleet/geofencing/GeofencesTablePage'));
 const PointPage = lazy(() => import('./settings/PointPage'));
 const GeofencePage = lazy(() => import('./settings/GeofencePage'));
 const EventPage = lazy(() => import('./other/EventPage'));
@@ -175,7 +176,8 @@ const Navigation = () => {
           <Route path="event/:id" element={<EventPage />} />
           <Route path="replay" element={<ReplayPage />} />
           <Route path="points" element={<PointsPage />} />
-          <Route path="geofences" element={<GeofencesPage />} />
+          <Route path="geofences" element={<GeofencingPage />} />
+          <Route path="geofences/table" element={<GeofencesTablePage />} />
           <Route path="emulator" element={<EmulatorPage />} />
           <Route path="stream" element={<StreamPage />} />
 

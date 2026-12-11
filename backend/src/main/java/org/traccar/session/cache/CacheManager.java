@@ -151,6 +151,18 @@ public class CacheManager implements BroadcastInterface {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /**
+     * Geofences linked to the device or its groups, plus geofences of its users marked for all objects.
+     */
+    public Set<Geofence> getDeviceGeofences(long deviceId) {
+        var direct = graph.getObjects(Device.class, deviceId, Geofence.class, Set.of(Group.class), true)
+                .map(BaseModel::getId)
+                .collect(Collectors.toUnmodifiableSet());
+        return graph.getObjects(Device.class, deviceId, Geofence.class, Set.of(Group.class, User.class), true)
+                .filter(geofence -> direct.contains(geofence.getId()) || geofence.getBoolean("allDevices"))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     public <T> T withDevice(long deviceId, Callable<T> action) throws Exception {
         var key = new Object();
         try {
@@ -372,7 +384,8 @@ public class CacheManager implements BroadcastInterface {
 
         boolean groupLink = GroupedModel.class.isAssignableFrom(fromClass) && toClass.equals(Group.class);
         boolean calendarLink = Schedulable.class.isAssignableFrom(fromClass) && toClass.equals(Calendar.class);
-        boolean userLink = fromClass.equals(User.class) && toClass.equals(Notification.class);
+        boolean userLink = fromClass.equals(User.class)
+                && (toClass.equals(Notification.class) || toClass.equals(Geofence.class));
 
         boolean groupedLinks = GroupedModel.class.isAssignableFrom(fromClass)
                 && (GROUPED_CLASSES.contains(toClass) || toClass.equals(User.class));
@@ -403,7 +416,8 @@ public class CacheManager implements BroadcastInterface {
     private void initializeCache(BaseModel object) throws Exception {
         if (object instanceof User) {
             for (Permission permission : storage.getPermissions(List.of(
-                    new Permission(User.class, object.getId(), Notification.class, 0)))) {
+                    new Permission(User.class, object.getId(), Notification.class, 0),
+                    new Permission(User.class, object.getId(), Geofence.class, 0)))) {
                 invalidatePermission(
                         permission.getOwnerClass(), permission.getOwnerId(),
                         permission.getPropertyClass(), permission.getPropertyId(), true);
