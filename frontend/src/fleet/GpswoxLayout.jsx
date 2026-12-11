@@ -61,11 +61,11 @@ const useStyles = makeStyles()((theme) => ({
   topbar: {
     height: gpswoxTopbarHeight,
     minHeight: gpswoxTopbarHeight,
-    backgroundColor: '#1f2937',
-    color: '#ffffff',
+    backgroundColor: '#ffffff',
+    color: '#1f2937',
     zIndex: theme.zIndex.drawer + 3,
     boxShadow: 'none',
-    borderBottom: '1px solid #111827',
+    borderBottom: '1px solid #dde3e8',
     '@media print': {
       display: 'none',
     },
@@ -81,13 +81,13 @@ const useStyles = makeStyles()((theme) => ({
   topbarTitle: {
     flexGrow: 1,
     fontSize: '0.875rem',
-    color: '#d1d5db',
+    color: '#4b5563',
     marginLeft: theme.spacing(2),
   },
   liveChip: {
-    color: '#d1fae5',
-    borderColor: '#065f46',
-    backgroundColor: '#064e3b',
+    color: '#065f46',
+    borderColor: '#a7f3d0',
+    backgroundColor: '#ecfdf5',
     height: 26,
   },
   sidebar: {
