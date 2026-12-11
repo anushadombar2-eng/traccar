@@ -16,6 +16,7 @@
 package org.traccar.api.resource;
 
 import org.traccar.api.BaseResource;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
 import org.traccar.helper.model.PositionUtil;
@@ -92,6 +93,7 @@ public class PositionResource extends BaseResource {
             permissionsService.checkPermission(Device.class, getUserId(), deviceId);
             if (from != null && to != null) {
                 permissionsService.checkRestriction(getUserId(), UserRestrictions::getDisableReports);
+                permissionsService.checkFeature(getUserId(), FeaturePermissions.HISTORY, FeaturePermissions.VIEW);
 
                 Geofence geofence = geofenceId == 0 ? null : storage.getObject(Geofence.class, new Request(
                         new Columns.All(), new Condition.And(
@@ -134,6 +136,7 @@ public class PositionResource extends BaseResource {
     @DELETE
     public Response removeById(@PathParam("id") long positionId) throws StorageException {
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getReadonly);
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.HISTORY, FeaturePermissions.REMOVE);
 
         Request request = new Request(new Columns.All(), new Condition.Equals("id", positionId));
         Position position = storage.getObject(Position.class, request);
@@ -153,6 +156,7 @@ public class PositionResource extends BaseResource {
             @QueryParam("from") Date from, @QueryParam("to") Date to) throws StorageException {
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getReadonly);
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.HISTORY, FeaturePermissions.REMOVE);
 
         var conditions = new LinkedList<Condition>();
         conditions.add(new Condition.Equals("deviceId", deviceId));
@@ -170,6 +174,7 @@ public class PositionResource extends BaseResource {
             @QueryParam("from") Date from, @QueryParam("to") Date to) throws StorageException {
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getDisableReports);
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.HISTORY, FeaturePermissions.VIEW);
         StreamingOutput stream = output -> {
             try {
                 if (extension.equals("kmz")) {
@@ -200,6 +205,7 @@ public class PositionResource extends BaseResource {
             @QueryParam("from") Date from, @QueryParam("to") Date to) throws StorageException {
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getDisableReports);
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.HISTORY, FeaturePermissions.VIEW);
         StreamingOutput stream = output -> {
             try {
                 csvExportProvider.generate(output, getUserId(), deviceId, geofenceId, from, to);
@@ -219,6 +225,7 @@ public class PositionResource extends BaseResource {
             @QueryParam("from") Date from, @QueryParam("to") Date to) throws StorageException {
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
         permissionsService.checkRestriction(getUserId(), UserRestrictions::getDisableReports);
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.HISTORY, FeaturePermissions.VIEW);
         StreamingOutput stream = output -> {
             try {
                 gpxExportProvider.generate(output, getUserId(), deviceId, geofenceId, from, to);

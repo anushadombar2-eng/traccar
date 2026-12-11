@@ -48,6 +48,10 @@ public class SimpleObjectResource<T extends BaseModel> extends BaseObjectResourc
             @QueryParam("limit") int limit, @QueryParam("offset") int offset,
             @QueryParam("keyword") String keyword) throws StorageException {
 
+        if (!permissionsService.allowsView(getUserId(), baseClass)) {
+            return Stream.empty();
+        }
+
         var conditions = new LinkedList<Condition>();
 
         if (all) {
@@ -69,7 +73,8 @@ public class SimpleObjectResource<T extends BaseModel> extends BaseObjectResourc
 
         Columns columns = excludeAttributes ? new Columns.Exclude("attributes") : new Columns.All();
         Order order = new Order(sortField != null ? sortField : "id", false, limit, offset);
-        return storage.getObjectsStream(baseClass, new Request(columns, Condition.merge(conditions), order));
+        return storage.getObjectsStream(baseClass, new Request(columns, Condition.merge(conditions), order))
+                .filter(permissionsService.viewFilter(getUserId()));
     }
 
 }

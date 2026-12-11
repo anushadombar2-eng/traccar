@@ -14,7 +14,7 @@ const presets = {
 };
 
 // Weekly hour grid: the alert notifies only in the marked hours of the alert timezone.
-const ScheduleTab = ({ schedule, setSchedule, timezone }) => {
+const ScheduleTab = ({ schedule, setSchedule, timezone, title = 'Schedule', note }) => {
   const { classes } = useFieldStyles();
   const theme = useTheme();
   const paintRef = useRef(null);
@@ -42,7 +42,7 @@ const ScheduleTab = ({ schedule, setSchedule, timezone }) => {
   return (
     <div className={classes.stack}>
       <CheckField
-        label="Schedule"
+        label={title}
         checked={schedule.enabled}
         onChange={(checked) => setSchedule({ ...schedule, enabled: checked })}
       />
@@ -148,7 +148,8 @@ const ScheduleTab = ({ schedule, setSchedule, timezone }) => {
         </Box>
       </Box>
       <span className={classes.note}>
-        Click or drag over the grid to choose when the alert notifies. Times are in {timezone}.
+        {note || 'Click or drag over the grid to choose when the alert notifies.'} Times are in{' '}
+        {timezone}.
       </span>
     </div>
   );

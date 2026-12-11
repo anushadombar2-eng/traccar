@@ -16,6 +16,7 @@
 package org.traccar.api.resource;
 
 import org.traccar.api.BaseResource;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.model.Device;
 import org.traccar.model.Event;
 import org.traccar.storage.StorageException;
@@ -46,6 +47,7 @@ public class EventResource extends BaseResource {
             throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
         }
         permissionsService.checkPermission(Device.class, getUserId(), event.getDeviceId());
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.EVENTS, FeaturePermissions.VIEW);
         return event;
     }
 

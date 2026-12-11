@@ -16,6 +16,7 @@
 package org.traccar.api.gpswox;
 
 import org.traccar.alert.AlertRules;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.model.Device;
 import org.traccar.model.Event;
 import org.traccar.model.Geofence;
@@ -88,8 +89,10 @@ public class EventApi extends GpswoxModule {
 
     @Override
     public void register(GpswoxRouter router) {
-        router.add("GET,POST", "get_events", this::getEvents);
-        router.add("GET,POST,DELETE", "destroy_events", this::destroyEvents);
+        router.add("GET,POST", "get_events",
+                requires(FeaturePermissions.EVENTS, FeaturePermissions.VIEW, this::getEvents));
+        router.add("GET,POST,DELETE", "destroy_events",
+                requires(FeaturePermissions.EVENTS, FeaturePermissions.REMOVE, this::destroyEvents));
     }
 
     public static String typeKey(Event event) {

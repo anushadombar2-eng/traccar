@@ -16,6 +16,7 @@
 package org.traccar.api.gpswox;
 
 import com.google.inject.Provider;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.helper.DistanceCalculator;
 import org.traccar.helper.model.PositionUtil;
 import org.traccar.model.Device;
@@ -56,11 +57,16 @@ public class HistoryApi extends GpswoxModule {
 
     @Override
     public void register(GpswoxRouter router) {
-        router.add("GET,POST", "get_history", this::getHistory);
-        router.add("GET,POST", "get_history_messages", this::getMessages);
-        router.add("GET,POST", "get_history_start_end", this::getStartEnd);
-        router.add("GET,POST", "get_history_start_end_daily", this::getStartEndDaily);
-        router.add("POST,DELETE", "delete_history_positions", this::deletePositions);
+        router.add("GET,POST", "get_history",
+                requires(FeaturePermissions.HISTORY, FeaturePermissions.VIEW, this::getHistory));
+        router.add("GET,POST", "get_history_messages",
+                requires(FeaturePermissions.HISTORY, FeaturePermissions.VIEW, this::getMessages));
+        router.add("GET,POST", "get_history_start_end",
+                requires(FeaturePermissions.HISTORY, FeaturePermissions.VIEW, this::getStartEnd));
+        router.add("GET,POST", "get_history_start_end_daily",
+                requires(FeaturePermissions.HISTORY, FeaturePermissions.VIEW, this::getStartEndDaily));
+        router.add("POST,DELETE", "delete_history_positions",
+                requires(FeaturePermissions.HISTORY, FeaturePermissions.REMOVE, this::deletePositions));
     }
 
     /**

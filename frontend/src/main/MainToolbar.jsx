@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import {
   Toolbar,
   IconButton,
@@ -24,6 +25,7 @@ import MapIcon from '@mui/icons-material/Map';
 import DnsIcon from '@mui/icons-material/Dns';
 import AddIcon from '@mui/icons-material/Add';
 import TuneIcon from '@mui/icons-material/Tune';
+import TableRowsIcon from '@mui/icons-material/TableRows';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
 import DeviceRow from './DeviceRow';
@@ -60,6 +62,7 @@ const MainToolbar = ({
   const theme = useTheme();
   const { openObjectDialog } = useObjectDialog();
   const t = useTranslation();
+  const navigate = useNavigate();
 
   const deviceReadonly = useDeviceReadonly();
 
@@ -212,6 +215,11 @@ const MainToolbar = ({
           </FormGroup>
         </div>
       </Popover>
+      <Tooltip title="Objects list">
+        <IconButton onClick={() => navigate('/objects/table')} aria-label="Objects list">
+          <TableRowsIcon />
+        </IconButton>
+      </Tooltip>
       <IconButton edge="end" onClick={() => openObjectDialog()} disabled={deviceReadonly}>
         <Tooltip
           open={!deviceReadonly && devicesLoaded && Object.keys(devices).length === 0}

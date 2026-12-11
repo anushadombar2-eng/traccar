@@ -16,6 +16,7 @@
 package org.traccar.api.resource;
 
 import org.traccar.api.BaseResource;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.api.signature.TokenManager;
 import org.traccar.api.signature.TokenPurpose;
 import org.traccar.config.Config;
@@ -128,6 +129,7 @@ public class ShareResource extends BaseResource {
     @GET
     public ShareLink getDeviceShare(@QueryParam("deviceId") long deviceId)
             throws StorageException, GeneralSecurityException, IOException {
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.SHARING, FeaturePermissions.VIEW);
         return createLink(share(permissionsService.getUser(getUserId()), Device.class, deviceId, null, false));
     }
 
@@ -135,6 +137,7 @@ public class ShareResource extends BaseResource {
     @GET
     public ShareLink getGroupShare(@QueryParam("groupId") long groupId)
             throws StorageException, GeneralSecurityException, IOException {
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.SHARING, FeaturePermissions.VIEW);
         return createLink(share(permissionsService.getUser(getUserId()), Group.class, groupId, null, false));
     }
 
@@ -144,6 +147,7 @@ public class ShareResource extends BaseResource {
     public ShareLink shareDevice(
             @FormParam("deviceId") long deviceId,
             @FormParam("expiration") Date expiration) throws StorageException, GeneralSecurityException, IOException {
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.SHARING, FeaturePermissions.EDIT);
         return createLink(share(permissionsService.getUser(getUserId()), Device.class, deviceId, expiration, true));
     }
 
@@ -153,10 +157,12 @@ public class ShareResource extends BaseResource {
     public ShareLink shareGroup(
             @FormParam("groupId") long groupId,
             @FormParam("expiration") Date expiration) throws StorageException, GeneralSecurityException, IOException {
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.SHARING, FeaturePermissions.EDIT);
         return createLink(share(permissionsService.getUser(getUserId()), Group.class, groupId, expiration, true));
     }
 
     private Response removeShare(Class<? extends BaseModel> clazz, long id) throws Exception {
+        permissionsService.checkFeature(getUserId(), FeaturePermissions.SHARING, FeaturePermissions.REMOVE);
         User share = share(permissionsService.getUser(getUserId()), clazz, id, null, false);
         storage.removeObject(User.class, new Request(new Condition.Equals("id", share.getId())));
         cacheManager.invalidateObject(true, User.class, share.getId(), ObjectOperation.DELETE);

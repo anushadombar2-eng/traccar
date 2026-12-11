@@ -80,6 +80,8 @@ const RoutesPage = lazy(() => import('./fleet/RoutesPage'));
 const HistoryPage = lazy(() => import('./fleet/HistoryPage'));
 const FleetReportsPage = lazy(() => import('./fleet/ReportsPage'));
 const ObjectSensorsPage = lazy(() => import('./fleet/ObjectSensorsPage'));
+const ObjectsTablePage = lazy(() => import('./fleet/objects/ObjectsTablePage'));
+const SensorGroupsPage = lazy(() => import('./fleet/sensors/SensorGroupsPage'));
 const GpsActivationPage = lazy(() => import('./fleet/GpsActivationPage'));
 
 const Navigation = () => {
@@ -163,12 +165,14 @@ const Navigation = () => {
           <Route path="routes" element={<RoutesPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="objects/:id/sensors" element={<ObjectSensorsPage />} />
+          <Route path="objects/table" element={<ObjectsTablePage />} />
           <Route path="gps-activation" element={<GpsActivationPage />} />
 
           <Route path="admin/clients" element={<UsersPage />} />
           <Route path="admin/objects" element={<DevicesPage />} />
           <Route path="admin/settings" element={<ServerPage />} />
           <Route path="admin/management" element={<GroupsPage />} />
+          <Route path="admin/sensor-groups" element={<SensorGroupsPage />} />
           <Route path="admin/logs" element={<LogsPage />} />
 
           <Route path="position/:id" element={<PositionPage />} />

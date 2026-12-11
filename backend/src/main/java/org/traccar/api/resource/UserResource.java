@@ -16,12 +16,17 @@
 package org.traccar.api.resource;
 
 import com.warrenstrange.googleauth.GoogleAuthenticator;
+import org.apache.commons.text.StringEscapeUtils;
 import org.traccar.api.BaseObjectResource;
+import org.traccar.api.signature.TokenManager;
+import org.traccar.api.signature.TokenPurpose;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
+import org.traccar.helper.DateUtil;
 import org.traccar.helper.LogAction;
 import org.traccar.helper.SessionHelper;
 import org.traccar.helper.model.UserUtil;
+import org.traccar.mail.MailManager;
 import org.traccar.model.Device;
 import org.traccar.model.ManagedUser;
 import org.traccar.model.Permission;
@@ -37,17 +42,21 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.Date;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 @Path("users")
@@ -55,8 +64,16 @@ import java.util.stream.Stream;
 @Consumes(MediaType.APPLICATION_JSON)
 public class UserResource extends BaseObjectResource<User> {
 
+    private static final long TOKEN_DAYS = 365;
+
     @Inject
     private Config config;
+
+    @Inject
+    private TokenManager tokenManager;
+
+    @Inject
+    private MailManager mailManager;
 
     @Inject
     private LogAction actionLogger;
@@ -158,6 +175,62 @@ public class UserResource extends BaseObjectResource<User> {
             throw new SecurityException("One-time password is disabled");
         }
         return new GoogleAuthenticator().createCredentials().getKey();
+    }
+
+    private User managedUser(long id) throws StorageException {
+        permissionsService.checkUser(getUserId(), id);
+        User user = storage.getObject(User.class, new Request(new Columns.All(), new Condition.Equals("id", id)));
+        if (user == null || user.getTemporary()) {
+            throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
+        }
+        return user;
+    }
+
+    /**
+     * API hash of a user for the client dialog: an access token valid for one year, or until the account expires.
+     */
+    @Path("{id}/token")
+    @POST
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    @Produces(MediaType.TEXT_PLAIN)
+    public String generateToken(@PathParam("id") long id) throws Exception {
+        User user = managedUser(id);
+        Date expiration = DateUtil.min(
+                new Date(System.currentTimeMillis() + TimeUnit.DAYS.toMillis(TOKEN_DAYS)), user.getExpirationTime());
+        return tokenManager.generateToken(user.getId(), expiration, TokenPurpose.ACCESS);
+    }
+
+    /**
+     * "Account created" e-mail with the login address. The password is only added when it is the current password
+     * of the account, so the message can not carry other text.
+     */
+    @Path("{id}/welcome")
+    @POST
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Response sendWelcome(@PathParam("id") long id, @FormParam("password") String password) throws Exception {
+        if (id == getUserId()) {
+            throw new SecurityException("Account e-mail is sent to other users");
+        }
+        User user = managedUser(id);
+        if (!mailManager.getEmailEnabled()) {
+            throw new IllegalArgumentException("E-mail is not configured on this server");
+        }
+        if (password != null && !password.isEmpty() && !user.isPasswordValid(password)) {
+            throw new IllegalArgumentException("Password does not match the account");
+        }
+        String url = config.getString(Keys.WEB_URL);
+        if (url == null || url.isEmpty()) {
+            url = request.getRequestURL().toString().replaceAll("/api/.*$", "");
+        }
+        String link = StringEscapeUtils.escapeHtml4(url);
+        StringBuilder body = new StringBuilder("Your account has been created.<br>");
+        body.append("Login: <a href=\"").append(link).append("\">").append(link).append("</a><br>");
+        body.append("Email: ").append(StringEscapeUtils.escapeHtml4(user.getEmail())).append("<br>");
+        if (password != null && !password.isEmpty()) {
+            body.append("Password: ").append(StringEscapeUtils.escapeHtml4(password)).append("<br>");
+        }
+        mailManager.sendMessage(user, true, "Your account has been created", body.toString()).get();
+        return Response.noContent().build();
     }
 
 }

@@ -27,6 +27,7 @@ import org.traccar.helper.SessionHelper;
 import org.traccar.helper.model.UserUtil;
 import org.traccar.model.Server;
 import org.traccar.model.User;
+import org.traccar.session.cache.CacheManager;
 import org.traccar.storage.Storage;
 import org.traccar.storage.StorageException;
 import org.traccar.storage.query.Columns;
@@ -41,6 +42,8 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.time.DateTimeException;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
@@ -53,6 +56,7 @@ public class LoginService {
     private final TokenManager tokenManager;
     private final LdapProvider ldapProvider;
     private final Provider<PermissionsService> permissionsServiceProvider;
+    private final CacheManager cacheManager;
 
     private final String serviceAccountToken;
     private final boolean forceLdap;
@@ -62,7 +66,8 @@ public class LoginService {
     @Inject
     public LoginService(
             Config config, Storage storage, TokenManager tokenManager, @Nullable LdapProvider ldapProvider,
-            Provider<PermissionsService> permissionsServiceProvider) {
+            Provider<PermissionsService> permissionsServiceProvider, CacheManager cacheManager) {
+        this.cacheManager = cacheManager;
         this.storage = storage;
         this.config = config;
         this.tokenManager = tokenManager;
@@ -201,6 +206,21 @@ public class LoginService {
             throw new SecurityException("Unknown account");
         }
         user.checkDisabled();
+        if (!FeaturePermissions.loginAllowed(user, userZone(user), new Date())) {
+            throw new SecurityException("Login is not allowed at this time");
+        }
+    }
+
+    private ZoneId userZone(User user) {
+        String timezone = user.getString("timezone");
+        if ((timezone == null || timezone.isEmpty()) && cacheManager.getServer() != null) {
+            timezone = cacheManager.getServer().getString("timezone");
+        }
+        try {
+            return timezone != null && !timezone.isEmpty() ? ZoneId.of(timezone) : ZoneId.systemDefault();
+        } catch (DateTimeException e) {
+            return ZoneId.systemDefault();
+        }
     }
 
     private void checkUserCode(User user, Integer code) throws SecurityException {

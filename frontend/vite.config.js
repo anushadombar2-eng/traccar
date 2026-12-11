@@ -24,6 +24,8 @@ export default defineConfig(() => ({
       injectRegister: false,
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       workbox: {
+        // The main bundle is just over the 2 MiB default; precache it so the app works offline.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallbackDenylist: [/\/api(\/|$)/],
         globPatterns: ['**/*.{js,css,html,ttf,woff,woff2,mp3}'],
       },

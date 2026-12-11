@@ -17,6 +17,7 @@ package org.traccar.api.gpswox;
 
 import org.traccar.alert.AlertEngine;
 import org.traccar.alert.CustomEventRules;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.model.ApiRecord;
 import org.traccar.model.Device;
 import org.traccar.model.Event;
@@ -99,7 +100,7 @@ public class RecordApi extends GpswoxModule {
         router.add("DELETE", "admin/companies/{id}", request -> deleteRecord(request,
                 requireAdminRecord(request, ApiRecord.TYPE_COMPANY)));
 
-        router.add("GET", "task_sets", this::taskSets);
+        router.add("GET", "task_sets", requires(FeaturePermissions.TASK_SETS, FeaturePermissions.VIEW, this::taskSets));
         router.add("POST", "task_sets", request -> saveTaskSet(request, null));
         router.add("GET", "task_sets/{id}", request -> ok("data", simpleItem(requireOwnRecord(
                 request, ApiRecord.TYPE_TASK_SET, request.getPathId("id")))));
@@ -121,7 +122,8 @@ public class RecordApi extends GpswoxModule {
         router.add("GET", "call_actions/{id}", request -> ok("data", callActionItem(request, requireOwnRecord(
                 request, ApiRecord.TYPE_CALL_ACTION, request.getPathId("id")))));
 
-        router.add("GET", "get_custom_events", this::customEvents);
+        router.add("GET", "get_custom_events",
+                requires(FeaturePermissions.CUSTOM_EVENTS, FeaturePermissions.VIEW, this::customEvents));
         router.add("GET", "add_custom_event_data", request -> customEventData(request, null));
         router.add("POST", "add_custom_event", request -> saveCustomEvent(request, null));
         router.add("GET", "edit_custom_event_data", request -> customEventData(request, requestCustomEvent(request)));
@@ -159,6 +161,8 @@ public class RecordApi extends GpswoxModule {
     ApiRecord saveRecord(GpswoxRequest request, String type, ApiRecord record, boolean create) throws Exception {
         Date now = new Date();
         record.setUpdated(now);
+        permissionsService().checkFeature(
+                request.getUserId(), FeaturePermissions.recordFeature(type), FeaturePermissions.EDIT);
         if (create) {
             permissionsService().checkEdit(request.getUserId(), ApiRecord.class, true, false);
             record.setType(type);
@@ -176,7 +180,9 @@ public class RecordApi extends GpswoxModule {
     }
 
     Object deleteRecord(GpswoxRequest request, ApiRecord record) throws Exception {
-        permissionsService().checkEdit(request.getUserId(), ApiRecord.class, false, false);
+        permissionsService().checkRemove(request.getUserId(), ApiRecord.class);
+        permissionsService().checkFeature(
+                request.getUserId(), FeaturePermissions.recordFeature(record.getType()), FeaturePermissions.REMOVE);
         storage.removeObject(ApiRecord.class, new Request(new Condition.Equals("id", record.getId())));
         actionLogger.remove(request.getServletRequest(), request.getUserId(), ApiRecord.class, record.getId());
         if (ApiRecord.TYPE_CUSTOM_EVENT.equals(record.getType())) {

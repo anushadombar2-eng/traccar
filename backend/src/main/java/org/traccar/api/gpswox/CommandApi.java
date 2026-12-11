@@ -17,6 +17,7 @@ package org.traccar.api.gpswox;
 
 import org.traccar.BaseProtocol;
 import org.traccar.ServerManager;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.database.CommandsManager;
 import org.traccar.helper.WebHelper;
 import org.traccar.model.Action;
@@ -69,11 +70,15 @@ public class CommandApi extends GpswoxModule {
     public void register(GpswoxRouter router) {
         router.add("GET", "get_device_commands", this::deviceCommands);
         router.add("GET", "send_command_data", this::sendCommandData);
-        router.add("POST", "send_gprs_command", request -> send(request, false));
-        router.add("POST", "send_sms_command", request -> send(request, true));
+        router.add("POST", "send_gprs_command",
+                requires(FeaturePermissions.SEND_COMMAND, FeaturePermissions.VIEW, request -> send(request, false)));
+        router.add("POST", "send_sms_command",
+                requires(FeaturePermissions.SEND_COMMAND, FeaturePermissions.VIEW, request -> send(request, true)));
         router.add("GET", "sent_commands", this::sentCommands);
 
-        router.add("GET", "get_user_gprs_templates", request -> templates(request, false));
+        router.add("GET", "get_user_gprs_templates",
+                requires(FeaturePermissions.GPRS_TEMPLATES, FeaturePermissions.VIEW,
+                        request -> templates(request, false)));
         router.add("GET", "add_user_gprs_template_data", request -> templateData(request, false, null));
         router.add("POST", "add_user_gprs_template", request -> saveTemplate(request, false, null));
         router.add("GET", "edit_user_gprs_template_data",
@@ -83,7 +88,9 @@ public class CommandApi extends GpswoxModule {
         router.add("GET,POST,DELETE", "destroy_user_gprs_template", request -> destroyTemplate(request, false));
         router.add("GET", "get_user_gprs_message", request -> templateMessage(request, false));
 
-        router.add("GET", "get_user_sms_templates", request -> templates(request, true));
+        router.add("GET", "get_user_sms_templates",
+                requires(FeaturePermissions.SMS_TEMPLATES, FeaturePermissions.VIEW,
+                        request -> templates(request, true)));
         router.add("GET", "add_user_sms_template_data", request -> templateData(request, true, null));
         router.add("POST", "add_user_sms_template", request -> saveTemplate(request, true, null));
         router.add("GET", "edit_user_sms_template_data",

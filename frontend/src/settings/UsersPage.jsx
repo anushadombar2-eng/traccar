@@ -26,6 +26,7 @@ import SearchHeader from './components/SearchHeader';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import UserDevicesValue from './components/UserDevicesValue';
+import ClientDialog from '../fleet/clients/ClientDialog';
 
 const UsersPage = () => {
   const { classes } = useSettingsStyles();
@@ -39,6 +40,8 @@ const UsersPage = () => {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [hasMore, setHasMore] = useState(true);
   const [temporary, setTemporary] = useState(false);
+  // null: closed, 0: new client, id: edit client
+  const [dialogUserId, setDialogUserId] = useState(null);
 
   const handleLogin = useCatch(async (userId) => {
     await fetchOrThrow(`api/session/${userId}`);
@@ -90,11 +93,7 @@ const UsersPage = () => {
       subtitle="Manage client accounts, access, and devices"
       actions={
         manager && (
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => navigate('/settings/user')}
-          >
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialogUserId(0)}>
             Add Client
           </Button>
         )
@@ -136,7 +135,7 @@ const UsersPage = () => {
                   <TableCell className={classes.columnAction} padding="none">
                     <CollectionActions
                       itemId={item.id}
-                      editPath="/settings/user"
+                      onEdit={(userId) => setDialogUserId(userId)}
                       endpoint="users"
                       onReload={reload}
                       customActions={
@@ -169,6 +168,14 @@ const UsersPage = () => {
           </TableFooter>
         </Table>
       </TableContainer>
+      {dialogUserId !== null && (
+        <ClientDialog
+          key={dialogUserId}
+          userId={dialogUserId || null}
+          onClose={() => setDialogUserId(null)}
+          onSaved={reload}
+        />
+      )}
     </FleetPage>
   );
 };

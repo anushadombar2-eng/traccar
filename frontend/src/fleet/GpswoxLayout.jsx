@@ -35,6 +35,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import MapIcon from '@mui/icons-material/Map';
 import MenuIcon from '@mui/icons-material/Menu';
 import NotesIcon from '@mui/icons-material/Notes';
+import SensorsIcon from '@mui/icons-material/Sensors';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import PeopleIcon from '@mui/icons-material/People';
 import PersonIcon from '@mui/icons-material/Person';
@@ -47,7 +48,12 @@ import ShareIcon from '@mui/icons-material/Share';
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import { sessionActions } from '../store';
-import { useManager, useRestriction } from '../common/util/permissions';
+import {
+  useAdministrator,
+  useManager,
+  usePermissionCheck,
+  useRestriction,
+} from '../common/util/permissions';
 import useFeatures from '../common/util/useFeatures';
 import { nativePostMessage } from '../common/components/NativeInterface';
 import { GpswoxLayoutContext } from './GpswoxLayoutContext';
@@ -278,6 +284,8 @@ const GpswoxLayout = ({ children }) => {
   const readonly = useRestriction('readonly');
   const disableReports = useRestriction('disableReports');
   const features = useFeatures();
+  const can = usePermissionCheck();
+  const admin = useAdministrator();
 
   const user = useSelector((state) => state.session.user);
   const socket = useSelector((state) => state.session.socket);
@@ -312,97 +320,105 @@ const GpswoxLayout = ({ children }) => {
           icon: <NotificationsActiveIcon />,
           path: '/alerts',
           matches: ['/alerts', '/event'],
+          hidden: !can('alerts'),
         },
         {
           label: 'History',
           icon: <HistoryIcon />,
           path: '/history',
           matches: ['/history', '/replay'],
+          hidden: !can('history'),
         },
         {
           label: 'Reports',
           icon: <AssessmentIcon />,
           path: '/reports',
           matches: ['/reports'],
-          hidden: disableReports,
+          hidden: disableReports || !can('reports'),
         },
         {
           label: 'Send command',
           icon: <SendIcon />,
           path: '/send-command',
           matches: ['/send-command'],
-          hidden: readonly,
+          hidden: readonly || !can('send_command'),
         },
         {
           label: 'Cameras',
           icon: <VideocamIcon />,
           path: '/cameras',
           matches: ['/cameras', '/stream'],
+          hidden: !can('camera'),
         },
         {
           label: 'Sharing',
           icon: <ShareIcon />,
           path: '/sharing',
           matches: ['/sharing'],
-          hidden: readonly,
+          hidden: readonly || !can('sharing'),
         },
         {
           label: 'GPS device activation',
           icon: <GpsFixedIcon />,
           path: '/gps-activation',
           matches: ['/gps-activation', '/settings/device'],
-          hidden: readonly,
+          hidden: readonly || !can('gps_device_activation'),
         },
         {
           label: 'Maintenance',
           icon: <BuildIcon />,
           path: '/settings/maintenances',
           matches: ['/settings/maintenance'],
-          hidden: readonly || features.disableMaintenance,
+          hidden: readonly || features.disableMaintenance || !can('maintenance'),
         },
         {
           label: 'Expenses',
           icon: <ReceiptLongIcon />,
           path: '/expenses',
           matches: ['/expenses'],
+          hidden: !can('device_expenses'),
         },
         {
           label: 'Tasks',
           icon: <TaskAltIcon />,
           path: '/tasks',
           matches: ['/tasks'],
+          hidden: !can('tasks'),
         },
         {
           label: 'Drivers',
           icon: <PersonIcon />,
           path: '/settings/drivers',
           matches: ['/settings/driver'],
-          hidden: readonly || features.disableDrivers,
+          hidden: readonly || features.disableDrivers || !can('drivers'),
         },
         {
           label: 'Chat',
           icon: <ChatIcon />,
           path: '/chat',
           matches: ['/chat'],
+          hidden: !can('chat'),
         },
         {
           label: 'Geofencing',
           icon: <DrawIcon />,
           path: '/geofences',
           matches: ['/geofences', '/settings/geofence'],
+          hidden: !can('geofences'),
         },
         {
           label: 'Routes',
           icon: <RouteIcon />,
           path: '/routes',
           matches: ['/routes', '/reports/route'],
-          hidden: disableReports,
+          hidden: disableReports || !can('routes'),
         },
         {
           label: 'POI',
           icon: <PlaceIcon />,
           path: '/points',
           matches: ['/points', '/settings/point'],
+          hidden: !can('poi'),
         },
         {
           label: 'Overview',
@@ -411,7 +427,7 @@ const GpswoxLayout = ({ children }) => {
           matches: ['/overview', '/dashboard'],
         },
       ].filter((item) => !item.hidden),
-    [disableReports, features.disableDrivers, features.disableMaintenance, readonly],
+    [can, disableReports, features.disableDrivers, features.disableMaintenance, readonly],
   );
 
   // Admin menu stays active on /admin pages and on the settings editors opened from them.
@@ -461,6 +477,16 @@ const GpswoxLayout = ({ children }) => {
       path: '/admin/management',
       matches: ['/admin/management'],
     },
+    ...(admin
+      ? [
+          {
+            label: 'Sensor groups',
+            icon: <SensorsIcon />,
+            path: '/admin/sensor-groups',
+            matches: ['/admin/sensor-groups'],
+          },
+        ]
+      : []),
     { label: 'Logs', icon: <NotesIcon />, path: '/admin/logs', matches: ['/admin/logs'] },
   ];
 

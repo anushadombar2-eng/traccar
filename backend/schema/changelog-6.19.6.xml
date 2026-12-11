@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd"
+  logicalFilePath="changelog-6.19.6">
+
+  <!-- Default sensor groups: item groups of type "sensor" with computed attribute templates -->
+  <changeSet author="author" id="changelog-6.19.6">
+
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Acc on/off" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"ACC","attribute":"acc","type":"boolean","expression":"ignition ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="AIS" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value="{&quot;sensors&quot;:[{&quot;name&quot;:&quot;Ignition&quot;,&quot;attribute&quot;:&quot;ignition&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;expression&quot;:&quot;ignition ?? null&quot;},{&quot;name&quot;:&quot;External power&quot;,&quot;attribute&quot;:&quot;power&quot;,&quot;type&quot;:&quot;number&quot;,&quot;expression&quot;:&quot;power ?? null&quot;,&quot;unit&quot;:&quot;V&quot;},{&quot;name&quot;:&quot;Battery&quot;,&quot;attribute&quot;:&quot;battery&quot;,&quot;type&quot;:&quot;number&quot;,&quot;expression&quot;:&quot;battery ?? null&quot;,&quot;unit&quot;:&quot;V&quot;},{&quot;name&quot;:&quot;SOS&quot;,&quot;attribute&quot;:&quot;sos&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;expression&quot;:&quot;(alarm ?? '').contains('sos')&quot;},{&quot;name&quot;:&quot;GSM signal&quot;,&quot;attribute&quot;:&quot;rssi&quot;,&quot;type&quot;:&quot;number&quot;,&quot;expression&quot;:&quot;rssi ?? null&quot;},{&quot;name&quot;:&quot;Satellites&quot;,&quot;attribute&quot;:&quot;sat&quot;,&quot;type&quot;:&quot;number&quot;,&quot;expression&quot;:&quot;sat ?? null&quot;}]}" />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Porta" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Door","attribute":"door","type":"boolean","expression":"door ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="aaa" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Fuel levels" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Fuel level","attribute":"fuelLevel","type":"number","expression":"fuelLevel ?? null","unit":"%"},{"name":"Fuel tank","attribute":"fuel","type":"number","expression":"fuel ?? null","unit":"L"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Odometer" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Odometer","attribute":"odometerKm","type":"number","expression":"(odometer ?? (totalDistance ?? null)) == null ? null : (odometer ?? totalDistance) / 1000.0","unit":"km"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Engine Status" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Engine","attribute":"engine","type":"boolean","expression":"(rpm ?? null) == null ? (ignition ?? null) : rpm &gt; 0"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Power" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"External power","attribute":"power","type":"number","expression":"power ?? null","unit":"V"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Fuel Consumption" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Fuel used","attribute":"fuelUsed","type":"number","expression":"fuelUsed ?? null","unit":"L"},{"name":"Fuel consumption","attribute":"fuelConsumption","type":"number","expression":"fuelConsumption ?? null","unit":"L/h"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Ignition on/off" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Temperature" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Temperature","attribute":"temp1","type":"number","expression":"temp1 ?? (deviceTemp ?? null)","unit":"°C"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="GPS signal" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Satellites","attribute":"sat","type":"number","expression":"sat ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="GSM signal" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"GSM signal","attribute":"rssi","type":"number","expression":"rssi ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Battery" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Battery","attribute":"battery","type":"number","expression":"battery ?? null","unit":"V"},{"name":"Battery level","attribute":"batteryLevel","type":"number","expression":"batteryLevel ?? null","unit":"%"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Sos" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value="{&quot;sensors&quot;:[{&quot;name&quot;:&quot;SOS&quot;,&quot;attribute&quot;:&quot;sos&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;expression&quot;:&quot;(alarm ?? '').contains('sos')&quot;}]}" />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Engine hour" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Engine hours","attribute":"engineHours","type":"number","expression":"(hours ?? null) == null ? null : hours / 3600000.0","unit":"h"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Harsh breaking" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value="{&quot;sensors&quot;:[{&quot;name&quot;:&quot;Harsh braking&quot;,&quot;attribute&quot;:&quot;harshBraking&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;expression&quot;:&quot;(alarm ?? '').contains('hardBraking')&quot;}]}" />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Harsh acceleration" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value="{&quot;sensors&quot;:[{&quot;name&quot;:&quot;Harsh acceleration&quot;,&quot;attribute&quot;:&quot;harshAcceleration&quot;,&quot;type&quot;:&quot;boolean&quot;,&quot;expression&quot;:&quot;(alarm ?? '').contains('hardAcceleration')&quot;}]}" />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="fuel v4" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Fuel level","attribute":"fuelLevel","type":"number","expression":"fuelLevel ?? null","unit":"%"},{"name":"Fuel tank","attribute":"fuel","type":"number","expression":"fuel ?? null","unit":"L"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Galileosky" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"},{"name":"External power","attribute":"power","type":"number","expression":"power ?? null","unit":"V"},{"name":"Battery","attribute":"battery","type":"number","expression":"battery ?? null","unit":"V"},{"name":"GSM signal","attribute":"rssi","type":"number","expression":"rssi ?? null"},{"name":"Satellites","attribute":"sat","type":"number","expression":"sat ?? null"},{"name":"Temperature","attribute":"temp1","type":"number","expression":"temp1 ?? (deviceTemp ?? null)","unit":"°C"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="testing 123" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="testSensor" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="ibutton rfid" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Driver ID","attribute":"driverUniqueId","type":"string","expression":"driverUniqueId ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="UECO" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="CAU Ignition" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Integrated Electronic" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="DCT" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"},{"name":"External power","attribute":"power","type":"number","expression":"power ?? null","unit":"V"},{"name":"Battery","attribute":"battery","type":"number","expression":"battery ?? null","unit":"V"},{"name":"Satellites","attribute":"sat","type":"number","expression":"sat ?? null"},{"name":"Odometer","attribute":"odometerKm","type":"number","expression":"(odometer ?? (totalDistance ?? null)) == null ? null : (odometer ?? totalDistance) / 1000.0","unit":"km"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="teltonika" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"},{"name":"Movement","attribute":"motion","type":"boolean","expression":"motion ?? null"},{"name":"External power","attribute":"power","type":"number","expression":"power ?? null","unit":"V"},{"name":"Battery","attribute":"battery","type":"number","expression":"battery ?? null","unit":"V"},{"name":"GSM signal","attribute":"rssi","type":"number","expression":"rssi ?? null"},{"name":"Satellites","attribute":"sat","type":"number","expression":"sat ?? null"},{"name":"Odometer","attribute":"odometerKm","type":"number","expression":"(odometer ?? (totalDistance ?? null)) == null ? null : (odometer ?? totalDistance) / 1000.0","unit":"km"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Syrus 3GBT" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"},{"name":"External power","attribute":"power","type":"number","expression":"power ?? null","unit":"V"},{"name":"Battery","attribute":"battery","type":"number","expression":"battery ?? null","unit":"V"},{"name":"GSM signal","attribute":"rssi","type":"number","expression":"rssi ?? null"},{"name":"Satellites","attribute":"sat","type":"number","expression":"sat ?? null"},{"name":"Odometer","attribute":"odometerKm","type":"number","expression":"(odometer ?? (totalDistance ?? null)) == null ? null : (odometer ?? totalDistance) / 1000.0","unit":"km"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Driver ID" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Driver ID","attribute":"driverUniqueId","type":"string","expression":"driverUniqueId ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="266tt" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="vacant" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Swing Lever Engaged" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Demo sensor group" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"},{"name":"Odometer","attribute":"odometerKm","type":"number","expression":"(odometer ?? (totalDistance ?? null)) == null ? null : (odometer ?? totalDistance) / 1000.0","unit":"km"},{"name":"Battery level","attribute":"batteryLevel","type":"number","expression":"batteryLevel ?? null","unit":"%"},{"name":"GSM signal","attribute":"rssi","type":"number","expression":"rssi ?? null"}]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Sensors" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[]}' />
+    </insert>
+    <insert tableName="tc_item_groups">
+      <column name="name" value="Essentials" />
+      <column name="type" value="sensor" />
+      <column name="attributes" value='{"sensors":[{"name":"Ignition","attribute":"ignition","type":"boolean","expression":"ignition ?? null"},{"name":"External power","attribute":"power","type":"number","expression":"power ?? null","unit":"V"},{"name":"Battery","attribute":"battery","type":"number","expression":"battery ?? null","unit":"V"},{"name":"GSM signal","attribute":"rssi","type":"number","expression":"rssi ?? null"},{"name":"Satellites","attribute":"sat","type":"number","expression":"sat ?? null"},{"name":"Odometer","attribute":"odometerKm","type":"number","expression":"(odometer ?? (totalDistance ?? null)) == null ? null : (odometer ?? totalDistance) / 1000.0","unit":"km"}]}' />
+    </insert>
+
+  </changeSet>
+</databaseChangeLog>

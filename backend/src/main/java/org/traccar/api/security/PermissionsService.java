@@ -22,6 +22,7 @@ import org.traccar.model.Calendar;
 import org.traccar.model.Command;
 import org.traccar.model.Device;
 import org.traccar.model.ExtendedModel;
+import org.traccar.model.Geofence;
 import org.traccar.model.Group;
 import org.traccar.model.GroupedModel;
 import org.traccar.model.LinkedDevice;
@@ -42,6 +43,7 @@ import jakarta.inject.Inject;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 @RequestScoped
 public class PermissionsService {
@@ -107,7 +109,7 @@ public class PermissionsService {
         }
     }
 
-    public void checkEdit(
+    private void checkWriteRules(
             long userId, Class<?> clazz, boolean addition, boolean skipReadonly)
             throws StorageException, SecurityException {
         if (!getUser(userId).getAdministrator()) {
@@ -132,11 +134,103 @@ public class PermissionsService {
         }
     }
 
+    /**
+     * Checks one action of the per-feature permission matrix of the user.
+     */
+    public void checkFeature(long userId, String feature, char action) throws StorageException, SecurityException {
+        if (!FeaturePermissions.allowed(getUser(userId), feature, action)) {
+            throw new SecurityException("Permission denied: " + feature);
+        }
+    }
+
+    public boolean allowsFeature(long userId, String feature, char action) throws StorageException {
+        return FeaturePermissions.allowed(getUser(userId), feature, action);
+    }
+
+    public void checkEdit(
+            long userId, Class<?> clazz, boolean addition, boolean skipReadonly)
+            throws StorageException, SecurityException {
+        checkWriteRules(userId, clazz, addition, skipReadonly);
+        checkFeature(userId, FeaturePermissions.feature(clazz), FeaturePermissions.EDIT);
+    }
+
+    /**
+     * Same rules as an edit, but the matrix needs the remove permission instead of the edit permission.
+     */
+    public void checkRemove(long userId, Class<?> clazz) throws StorageException, SecurityException {
+        checkWriteRules(userId, clazz, false, false);
+        checkFeature(userId, FeaturePermissions.feature(clazz), FeaturePermissions.REMOVE);
+    }
+
+    /**
+     * Remove check for one object, so that routes and SMS templates use their own permission rows.
+     */
+    public void checkRemove(long userId, Class<? extends BaseModel> clazz, long id)
+            throws StorageException, SecurityException {
+        checkWriteRules(userId, clazz, false, false);
+        String feature = FeaturePermissions.feature(clazz);
+        if (FeaturePermissions.restricted(getUser(userId))
+                && (clazz.equals(Geofence.class) || clazz.equals(Command.class))) {
+            BaseModel object = storage.getObject(clazz, new Request(
+                    new Columns.All(), new Condition.Equals("id", id)));
+            if (object != null) {
+                feature = FeaturePermissions.feature(object);
+            }
+        }
+        checkFeature(userId, feature, FeaturePermissions.REMOVE);
+    }
+
+    /**
+     * Throws when the matrix hides the class. Geofences and commands pass when either of their rows is visible, the
+     * list is filtered with {@link #viewFilter}.
+     */
+    public void checkView(long userId, Class<?> clazz) throws StorageException, SecurityException {
+        if (!allowsView(userId, clazz)) {
+            throw new SecurityException("Permission denied: " + FeaturePermissions.feature(clazz));
+        }
+    }
+
+    public boolean allowsView(long userId, Class<?> clazz) throws StorageException {
+        User user = getUser(userId);
+        if (clazz.equals(Geofence.class)) {
+            return FeaturePermissions.allowed(user, FeaturePermissions.GEOFENCES, FeaturePermissions.VIEW)
+                    || FeaturePermissions.allowed(user, FeaturePermissions.ROUTES, FeaturePermissions.VIEW);
+        } else if (clazz.equals(Command.class)) {
+            return FeaturePermissions.allowed(user, FeaturePermissions.GPRS_TEMPLATES, FeaturePermissions.VIEW)
+                    || FeaturePermissions.allowed(user, FeaturePermissions.SMS_TEMPLATES, FeaturePermissions.VIEW);
+        }
+        return FeaturePermissions.allowed(user, FeaturePermissions.feature(clazz), FeaturePermissions.VIEW);
+    }
+
+    /**
+     * Objects of a visible class that the matrix still hides, for example routes when only geofences are visible.
+     */
+    public Predicate<Object> viewFilter(long userId) throws StorageException {
+        User user = getUser(userId);
+        if (!FeaturePermissions.restricted(user)) {
+            return object -> true;
+        }
+        Map<String, String> matrix = FeaturePermissions.parse(user.getString(FeaturePermissions.ATTRIBUTE));
+        return object -> {
+            String flags = matrix.get(FeaturePermissions.feature(object));
+            return flags == null || flags.indexOf(FeaturePermissions.VIEW) >= 0;
+        };
+    }
+
     public void checkEdit(
             long userId, BaseModel object, boolean addition, boolean skipReadonly)
             throws StorageException, SecurityException {
         if (!getUser(userId).getAdministrator()) {
-            checkEdit(userId, object.getClass(), addition, skipReadonly);
+            checkWriteRules(userId, object.getClass(), addition, skipReadonly);
+            checkFeature(userId, FeaturePermissions.feature(object), FeaturePermissions.EDIT);
+            if (object instanceof Device after && !addition && FeaturePermissions.restricted(getUser(userId))) {
+                Device before = storage.getObject(Device.class, new Request(
+                        new Columns.All(), new Condition.Equals("id", after.getId())));
+                String field = FeaturePermissions.deniedDeviceField(getUser(userId), before, after);
+                if (field != null) {
+                    throw new SecurityException("Permission denied: device " + field);
+                }
+            }
             if (object instanceof GroupedModel after) {
                 if (after.getGroupId() > 0) {
                     GroupedModel before = null;
@@ -225,12 +319,15 @@ public class PermissionsService {
                 || user.getExpirationTime().compareTo(after.getExpirationTime()) < 0)) {
             checkAdmin(userId);
         }
+        boolean protectedAttributesChanged = FeaturePermissions.PROTECTED_ATTRIBUTES.stream().anyMatch(
+                key -> !Objects.equals(attributeText(before, key), attributeText(after, key)));
         if (before.getReadonly() != after.getReadonly()
                 || before.getDeviceReadonly() != after.getDeviceReadonly()
                 || before.getDisabled() != after.getDisabled()
                 || before.getLimitCommands() != after.getLimitCommands()
                 || before.getDisableReports() != after.getDisableReports()
-                || before.getFixedEmail() != after.getFixedEmail()) {
+                || before.getFixedEmail() != after.getFixedEmail()
+                || protectedAttributesChanged) {
             if (userId == after.getId()) {
                 checkAdmin(userId);
             } else if (after.getId() > 0) {
@@ -239,8 +336,37 @@ public class PermissionsService {
                 checkManager(userId);
             }
         }
+        if (user != null && !user.getAdministrator() && (after.getId() == 0 || !Objects.equals(
+                attributeText(before, FeaturePermissions.ATTRIBUTE),
+                attributeText(after, FeaturePermissions.ATTRIBUTE)))) {
+            checkGrantedFeatures(user, after);
+        }
         if (before.getFixedEmail() && !before.getEmail().equals(after.getEmail())) {
             checkAdmin(userId);
+        }
+    }
+
+    private static String attributeText(User user, String key) {
+        Object value = user.getAttributes().get(key);
+        return value != null && !String.valueOf(value).isEmpty() ? String.valueOf(value) : null;
+    }
+
+    /**
+     * A manager can only pass on the actions of the permission matrix that the manager has.
+     */
+    private static void checkGrantedFeatures(User manager, User after) {
+        Map<String, String> own = FeaturePermissions.parse(attributeText(manager, FeaturePermissions.ATTRIBUTE));
+        Map<String, String> granted = FeaturePermissions.parse(attributeText(after, FeaturePermissions.ATTRIBUTE));
+        for (Map.Entry<String, String> entry : own.entrySet()) {
+            String flags = granted.get(entry.getKey());
+            if (flags == null) {
+                throw new SecurityException("Permission can not be granted: " + entry.getKey());
+            }
+            for (char action : flags.toCharArray()) {
+                if (entry.getValue().indexOf(action) < 0) {
+                    throw new SecurityException("Permission can not be granted: " + entry.getKey());
+                }
+            }
         }
     }
 

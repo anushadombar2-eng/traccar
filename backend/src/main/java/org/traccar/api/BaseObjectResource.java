@@ -69,8 +69,12 @@ public abstract class BaseObjectResource<T extends BaseModel> extends BaseResour
     @GET
     public Response getSingle(@PathParam("id") long id) throws StorageException {
         permissionsService.checkPermission(baseClass, getUserId(), id);
+        permissionsService.checkView(getUserId(), baseClass);
         T entity = storage.getObject(baseClass, new Request(
                 new Columns.All(), new Condition.Equals("id", id)));
+        if (entity != null && !permissionsService.viewFilter(getUserId()).test(entity)) {
+            throw new SecurityException("Permission denied");
+        }
         if (entity != null) {
             return Response.ok(entity).build();
         } else {
@@ -161,7 +165,7 @@ public abstract class BaseObjectResource<T extends BaseModel> extends BaseResour
     @DELETE
     public Response remove(@PathParam("id") long id) throws Exception {
         permissionsService.checkPermission(baseClass, getUserId(), id);
-        permissionsService.checkEdit(getUserId(), baseClass, false, false);
+        permissionsService.checkRemove(getUserId(), baseClass, id);
 
         storage.removeObject(baseClass, new Request(new Condition.Equals("id", id)));
         cacheManager.invalidateObject(true, baseClass, id, ObjectOperation.DELETE);

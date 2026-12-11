@@ -18,7 +18,7 @@ import NavigationIcon from '@mui/icons-material/Navigation';
 import CloseIcon from '@mui/icons-material/Close';
 import { useAsyncTask, useCatch } from '../../../reactHelper';
 import fetchOrThrow from '../../../common/util/fetchOrThrow';
-import { useAdministrator, useManager } from '../../../common/util/permissions';
+import { useAdministrator, useManager, usePermissionCheck } from '../../../common/util/permissions';
 import { devicesActions } from '../../../store';
 import MainTab from './MainTab';
 import UsersTab from './UsersTab';
@@ -111,6 +111,7 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
 
   const admin = useAdministrator();
   const manager = useManager();
+  const can = usePermissionCheck();
   const currentUserId = useSelector((state) => state.session.user.id);
   const devices = useSelector((state) => state.devices.items);
   const groups = useSelector((state) => state.groups.items);
@@ -124,6 +125,7 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
   const [userIds, setUserIds] = useState(() => new Set());
   const [initialUserIds, setInitialUserIds] = useState(() => new Set());
   const [sensors, setSensors] = useState([]);
+  const [sensorGroups, setSensorGroups] = useState([]);
   const [sensorIds, setSensorIds] = useState(() => new Set());
   const [initialSensorIds, setInitialSensorIds] = useState(() => new Set());
   const [services, setServices] = useState([]);
@@ -161,13 +163,20 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
       }
       setItem(device);
 
-      const [allProtocols, allSensors, linkedSensors] = await Promise.all([
+      const [allProtocols, allSensors, linkedSensors, itemGroups] = await Promise.all([
         fetchJson('api/protocols', signal).catch(() => []),
-        fetchJson('api/attributes/computed', signal),
+        // Administrators see all sensors, so sensor groups reuse sensors created by other admins.
+        fetchJson(admin ? 'api/attributes/computed?all=true' : 'api/attributes/computed', signal),
         deviceId ? fetchJson(`api/attributes/computed?deviceId=${deviceId}`, signal) : [],
+        admin ? fetchJson('api/itemgroups?all=true', signal).catch(() => []) : [],
       ]);
       setProtocols(allProtocols.filter((protocol) => protocol.transport !== 'DISABLED'));
       setSensors(allSensors);
+      setSensorGroups(
+        itemGroups
+          .filter((group) => group.type === 'sensor')
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+      );
       const sensorSet = new Set(linkedSensors.map((sensor) => sensor.id));
       setSensorIds(sensorSet);
       setInitialSensorIds(new Set(sensorSet));
@@ -197,8 +206,15 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
         setInitialUserIds(new Set(userSet));
       }
     },
-    [deviceId, initialUniqueId, manager, currentUserId],
+    [deviceId, initialUniqueId, manager, admin, currentUserId],
   );
+
+  // Device field permissions of the client dialog: hidden fields are not shown, locked fields
+  // keep their value. New objects can fill every visible field.
+  const field = (key) => ({
+    hidden: !can(`device.${key}`, 'v'),
+    locked: !!item?.id && !can(`device.${key}`, 'e'),
+  });
 
   const setAttribute = (key, value) =>
     setItem((previous) => ({
@@ -327,6 +343,7 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
             item={item}
             setItem={setItem}
             setAttribute={setAttribute}
+            field={field}
             admin={admin}
             groups={Object.values(groups)}
           />
@@ -336,6 +353,8 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
           <SensorsTab
             item={item}
             sensors={sensors}
+            setSensors={setSensors}
+            sensorGroups={sensorGroups}
             selected={sensorIds}
             setSelected={setSensorIds}
             devices={devices}
@@ -357,6 +376,7 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
           <AccuracyTab
             form={form}
             setForm={setForm}
+            field={field}
             attributes={attributes}
             setAttribute={setAttribute}
           />
@@ -377,6 +397,7 @@ const ObjectDialog = ({ deviceId, initialUniqueId, onClose, onSaved }) => {
           <MainTab
             item={item}
             setItem={setItem}
+            field={field}
             manager={manager}
             activation={activation}
             setActivation={setActivation}

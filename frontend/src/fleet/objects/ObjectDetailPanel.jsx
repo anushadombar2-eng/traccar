@@ -24,7 +24,7 @@ import AddressValue from '../../common/components/AddressValue';
 import usePositionAttributes from '../../common/attributes/usePositionAttributes';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { formatTime } from '../../common/util/formatter';
-import { useDeviceReadonly, useRestriction } from '../../common/util/permissions';
+import { useDeviceReadonly, useFeature, useRestriction } from '../../common/util/permissions';
 import { useObjectDialog } from './ObjectDialogContext';
 
 dayjs.extend(duration);
@@ -159,6 +159,7 @@ const Widget = ({ icon, title, action, children }) => {
 const statusColor = { online: '#22c55e', offline: '#ef4444', unknown: '#9ca3af' };
 
 const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
+  const imeiVisible = useFeature('device.imei');
   const { classes } = useStyles({ left });
   const navigate = useNavigate();
   const { openObjectDialog } = useObjectDialog();
@@ -291,7 +292,7 @@ const ObjectDetailPanel = ({ deviceId, position, left, onClose }) => {
               <Row label="Time">{formatTime(position?.fixTime, 'seconds') || '—'}</Row>
               <Row label="Stop duration">{stopDuration}</Row>
               <Row label="Driver">{driverName}</Row>
-              <Row label="IMEI">{device.uniqueId}</Row>
+              {imeiVisible && <Row label="IMEI">{device.uniqueId}</Row>}
             </Widget>
             <Widget
               icon={<SensorsIcon />}

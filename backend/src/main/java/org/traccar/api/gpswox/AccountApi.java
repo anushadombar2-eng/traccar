@@ -16,6 +16,7 @@
 package org.traccar.api.gpswox;
 
 import org.traccar.api.security.CodeRequiredException;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.api.security.LoginResult;
 import org.traccar.api.security.LoginService;
 import org.traccar.api.signature.TokenManager;
@@ -61,7 +62,7 @@ public class AccountApi extends GpswoxModule {
     private static final String[] PERMISSION_GROUPS = {
         "devices", "alerts", "geofences", "routes", "poi", "reports", "drivers", "custom_events",
         "user_gprs_templates", "user_sms_templates", "sms_gateway", "send_command", "history", "maintenance",
-        "camera", "tasks", "chat", "sharing", "events", "sensors", "services"};
+        "camera", "tasks", "chat", "sharing", "events", "sensors", "services", "task_sets", "device_expenses"};
 
     private static final String[] CLIENT_FIELDS = {
         "first_name", "last_name", "birth_date", "personal_code", "address", "comment"};
@@ -101,36 +102,63 @@ public class AccountApi extends GpswoxModule {
     }
 
     /**
-     * GPSWOX user group: 1 admin, 2 user, 3 manager, 4 demo.
+     * GPSWOX user group: 1 admin, 2 user, 3 manager, 4 demo, 5 operator.
      */
     public static int groupId(User user) {
         if (user.getAdministrator()) {
             return 1;
         } else if (user.getManager()) {
             return 3;
+        } else if ("operator".equals(user.getString(FeaturePermissions.ATTRIBUTE_ROLE))) {
+            return 5;
         } else if (user.getReadonly()) {
             return 4;
         }
         return 2;
     }
 
+    /**
+     * Permissions of the user: the matrix of the client dialog combined with the Traccar restrictions.
+     */
     public static Map<String, Object> permissions(Server server, User user) {
-        boolean readonly = !user.getAdministrator() && (user.getReadonly() || server.getReadonly());
+        boolean admin = user.getAdministrator();
+        boolean readonly = !admin && (user.getReadonly() || server.getReadonly());
         Map<String, Object> result = map();
         for (String group : PERMISSION_GROUPS) {
-            boolean view = true;
-            boolean edit = !readonly;
+            String feature = switch (group) {
+                case "services" -> FeaturePermissions.MAINTENANCE;
+                case "sensors", "sms_gateway" -> null;
+                default -> group;
+            };
+            boolean view = FeaturePermissions.allowed(user, feature, FeaturePermissions.VIEW);
+            boolean edit = !readonly && FeaturePermissions.allowed(user, feature, FeaturePermissions.EDIT);
+            boolean remove = !readonly && FeaturePermissions.allowed(user, feature, FeaturePermissions.REMOVE);
             switch (group) {
-                case "devices" -> edit = edit && !user.getDeviceReadonly() && !server.getDeviceReadonly();
-                case "send_command" -> {
-                    view = user.getAdministrator() || !user.getLimitCommands() && !server.getLimitCommands();
-                    edit = view;
+                case "devices" -> {
+                    boolean deviceReadonly = !admin && (user.getDeviceReadonly() || server.getDeviceReadonly());
+                    edit = edit && !deviceReadonly;
+                    remove = remove && !deviceReadonly;
                 }
-                case "reports" -> view = user.getAdministrator() || !user.getDisableReports();
+                case "send_command" -> {
+                    view = view && (admin || !user.getLimitCommands() && !server.getLimitCommands());
+                    edit = view;
+                    remove = false;
+                }
+                case "reports" -> view = view && (admin || !user.getDisableReports() && !server.getDisableReports());
+                case "sensors" -> {
+                    edit = admin;
+                    remove = admin;
+                }
+                case "sms_gateway" -> {
+                    view = false;
+                    edit = false;
+                    remove = false;
+                }
                 default -> {
                 }
             }
-            result.put(group, map("view", view ? 1 : 0, "edit", edit && view ? 1 : 0, "remove", edit && view ? 1 : 0));
+            result.put(group, map(
+                    "view", view ? 1 : 0, "edit", edit && view ? 1 : 0, "remove", remove && view ? 1 : 0));
         }
         return result;
     }

@@ -15,6 +15,7 @@
  */
 package org.traccar.api.gpswox;
 
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.model.ApiRecord;
 import org.traccar.model.Device;
 import org.traccar.model.ManagedUser;
@@ -231,8 +232,17 @@ public class AdminApi extends GpswoxModule {
         }
         long role = params.getLong("group_id", 2);
         boolean admin = isAdmin(request);
+        boolean operator = "operator".equals(user.getString(FeaturePermissions.ATTRIBUTE_ROLE));
         user.setAdministrator(role == 1);
         user.setReadonly(role == 4);
+        if (role == 5) {
+            user.setDeviceReadonly(true);
+        } else if (operator) {
+            user.setDeviceReadonly(false);
+        }
+        String[] names = {null, "admin", "user", "manager", "demo", "operator"};
+        user.getAttributes().put(
+                FeaturePermissions.ATTRIBUTE_ROLE, role >= 1 && role <= 5 ? names[(int) role] : "user");
         if (role == 3) {
             if (user.getUserLimit() == 0) {
                 user.setUserLimit(-1);
@@ -361,6 +371,7 @@ public class AdminApi extends GpswoxModule {
         roles.add(option(2, "User"));
         roles.add(option(3, "Manager"));
         roles.add(option(4, "Demo"));
+        roles.add(option(5, "Operator"));
         List<Map<String, Object>> managers = new ArrayList<>();
         for (User user : managedUsers(request)) {
             if (user.getManager() || user.getAdministrator()) {

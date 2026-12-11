@@ -46,6 +46,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Group of GPSWOX API endpoints. Writes go through the same permission checks, cache invalidation and audit
@@ -154,8 +156,23 @@ public abstract class GpswoxModule {
     }
 
     protected <T extends BaseModel> List<T> userObjects(long userId, Class<T> clazz) throws StorageException {
+        if (!permissionsService().allowsView(userId, clazz)) {
+            return new ArrayList<>();
+        }
+        Predicate<Object> visible = permissionsService().viewFilter(userId);
         return storage.getObjects(clazz, new Request(
-                new Columns.All(), new Condition.Permission(User.class, userId, clazz), new Order("id")));
+                new Columns.All(), new Condition.Permission(User.class, userId, clazz), new Order("id")))
+                .stream().filter(visible).collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /**
+     * Handler that first checks one action of the permission matrix of the user.
+     */
+    protected GpswoxRouter.Handler requires(String feature, char action, GpswoxRouter.Handler handler) {
+        return request -> {
+            permissionsService().checkFeature(request.getUserId(), feature, action);
+            return handler.handle(request);
+        };
     }
 
     protected List<Device> devices(GpswoxRequest request) throws StorageException {
@@ -231,7 +248,7 @@ public abstract class GpswoxModule {
     protected void remove(GpswoxRequest request, Class<? extends BaseModel> clazz, long id) throws Exception {
         long userId = request.getUserId();
         permissionsService().checkPermission(clazz, userId, id);
-        permissionsService().checkEdit(userId, clazz, false, false);
+        permissionsService().checkRemove(userId, clazz, id);
         storage.removeObject(clazz, new Request(new Condition.Equals("id", id)));
         cacheManager.invalidateObject(true, clazz, id, ObjectOperation.DELETE);
         actionLogger.remove(request.getServletRequest(), userId, clazz, id);

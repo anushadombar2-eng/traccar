@@ -37,8 +37,9 @@ const timeOffsets = [
   840,
 ].map((value) => ({ value, label: formatOffset(value) }));
 
-const AdvancedTab = ({ item, setItem, setAttribute, admin, groups }) => {
+const AdvancedTab = ({ item, setItem, setAttribute, field, admin, groups }) => {
   const { classes } = useFieldStyles();
+  const access = field || (() => ({ hidden: false, locked: false }));
   const attributes = item.attributes || {};
   const measurement =
     fuelMeasurements.find((option) => option.value === attributes.fuelMeasurement) ||
@@ -55,73 +56,106 @@ const AdvancedTab = ({ item, setItem, setAttribute, admin, groups }) => {
         clearable
       />
       <div className={classes.grid}>
-        <TextInput
-          label="SIM number"
-          value={item.phone}
-          onChange={(value) => setItem((previous) => ({ ...previous, phone: value }))}
-          placeholder="Insert SIM number..."
-          helper="Phone number of the SIM card in the tracker, used for SMS commands."
-        />
-        <DateInput
-          label="Installation date"
-          value={attributes.installationDate}
-          onChange={(value) => setAttribute('installationDate', value)}
-        />
-        <DateInput
-          label="SIM activation date"
-          value={attributes.simActivationDate}
-          onChange={(value) => setAttribute('simActivationDate', value)}
-        />
-        <TextInput
-          label="Plate number"
-          value={attributes.plateNumber}
-          onChange={(value) => setAttribute('plateNumber', value)}
-          placeholder="Insert plate number..."
-        />
-        <DateInput
-          label="SIM expiration date"
-          value={attributes.simExpirationDate}
-          onChange={(value) => setAttribute('simExpirationDate', value)}
-        />
-        <TextInput
-          label="Registration/Asset number"
-          value={attributes.registrationNumber}
-          onChange={(value) => setAttribute('registrationNumber', value)}
-          placeholder="Insert registration/asset number..."
-        />
-        <TextInput
-          label="VIN"
-          value={attributes.vin}
-          onChange={(value) => setAttribute('vin', value)}
-          placeholder="Insert VIN..."
-        />
-        <TextInput
-          label="Object owner/Manager"
-          value={item.contact}
-          onChange={(value) => setItem((previous) => ({ ...previous, contact: value }))}
-          placeholder="Insert object owner/manager..."
-        />
-        <TextInput
-          label="Device model"
-          value={item.model}
-          onChange={(value) => setItem((previous) => ({ ...previous, model: value }))}
-          placeholder="Insert device model..."
-        />
+        {!access('sim_number').hidden && (
+          <TextInput
+            label="SIM number"
+            value={item.phone}
+            onChange={(value) => setItem((previous) => ({ ...previous, phone: value }))}
+            placeholder="Insert SIM number..."
+            helper="Phone number of the SIM card in the tracker, used for SMS commands."
+            disabled={access('sim_number').locked}
+          />
+        )}
+        {!access('installation_date').hidden && (
+          <DateInput
+            label="Installation date"
+            value={attributes.installationDate}
+            onChange={(value) => setAttribute('installationDate', value)}
+            disabled={access('installation_date').locked}
+          />
+        )}
+        {!access('sim_activation_date').hidden && (
+          <DateInput
+            label="SIM activation date"
+            value={attributes.simActivationDate}
+            onChange={(value) => setAttribute('simActivationDate', value)}
+            disabled={access('sim_activation_date').locked}
+          />
+        )}
+        {!access('plate_number').hidden && (
+          <TextInput
+            label="Plate number"
+            value={attributes.plateNumber}
+            onChange={(value) => setAttribute('plateNumber', value)}
+            placeholder="Insert plate number..."
+            disabled={access('plate_number').locked}
+          />
+        )}
+        {!access('sim_expiration_date').hidden && (
+          <DateInput
+            label="SIM expiration date"
+            value={attributes.simExpirationDate}
+            onChange={(value) => setAttribute('simExpirationDate', value)}
+            disabled={access('sim_expiration_date').locked}
+          />
+        )}
+        {!access('registration_number').hidden && (
+          <TextInput
+            label="Registration/Asset number"
+            value={attributes.registrationNumber}
+            onChange={(value) => setAttribute('registrationNumber', value)}
+            placeholder="Insert registration/asset number..."
+            disabled={access('registration_number').locked}
+          />
+        )}
+        {!access('vin').hidden && (
+          <TextInput
+            label="VIN"
+            value={attributes.vin}
+            onChange={(value) => setAttribute('vin', value)}
+            placeholder="Insert VIN..."
+            disabled={access('vin').locked}
+          />
+        )}
+        {!access('object_owner').hidden && (
+          <TextInput
+            label="Object owner/Manager"
+            value={item.contact}
+            onChange={(value) => setItem((previous) => ({ ...previous, contact: value }))}
+            placeholder="Insert object owner/manager..."
+            disabled={access('object_owner').locked}
+          />
+        )}
+        {!access('device_model').hidden && (
+          <TextInput
+            label="Device model"
+            value={item.model}
+            onChange={(value) => setItem((previous) => ({ ...previous, model: value }))}
+            placeholder="Insert device model..."
+            disabled={access('device_model').locked}
+          />
+        )}
       </div>
-      <TextInput
-        label="Additional notes"
-        multiline
-        value={attributes.notes}
-        onChange={(value) => setAttribute('notes', value)}
-        placeholder="Insert additional notes..."
-      />
-      <TextInput
-        label="Comment"
-        multiline
-        value={attributes.comment}
-        onChange={(value) => setAttribute('comment', value)}
-        placeholder="Insert comment..."
-      />
+      {!access('additional_notes').hidden && (
+        <TextInput
+          label="Additional notes"
+          multiline
+          value={attributes.notes}
+          onChange={(value) => setAttribute('notes', value)}
+          placeholder="Insert additional notes..."
+          disabled={access('additional_notes').locked}
+        />
+      )}
+      {!access('comment').hidden && (
+        <TextInput
+          label="Comment"
+          multiline
+          value={attributes.comment}
+          onChange={(value) => setAttribute('comment', value)}
+          placeholder="Insert comment..."
+          disabled={access('comment').locked}
+        />
+      )}
       <CheckField
         label="Show saved command templates only"
         checked={attributes.savedCommandsOnly}
@@ -169,42 +203,44 @@ const AdvancedTab = ({ item, setItem, setAttribute, admin, groups }) => {
           htmlInput={{ min: 0, step: 'any' }}
         />
       </div>
-      <div className={classes.grid}>
-        <TextInput
-          label="Forward"
-          value={attributes.forwardServers}
-          onChange={(value) => setAttribute('forwardServers', value)}
-          placeholder="Insert forward..."
-          disabled={!admin}
-          helper={
-            admin
-              ? 'Copies raw tracker data to other servers. Separate several servers with a semicolon, e.g. 10.0.0.1:6001;10.0.0.2:6001'
-              : 'Only administrators can change data forwarding.'
-          }
-        />
-        <Field label="Protocol">
-          <RadioGroup
-            row
-            value={attributes.forwardProtocol || 'tcp'}
-            onChange={(event) =>
-              setAttribute('forwardProtocol', event.target.value === 'udp' ? 'udp' : undefined)
+      {!access('forward').hidden && (
+        <div className={classes.grid}>
+          <TextInput
+            label="Forward"
+            value={attributes.forwardServers}
+            onChange={(value) => setAttribute('forwardServers', value)}
+            placeholder="Insert forward..."
+            disabled={!admin || access('forward').locked}
+            helper={
+              admin
+                ? 'Copies raw tracker data to other servers. Separate several servers with a semicolon, e.g. 10.0.0.1:6001;10.0.0.2:6001'
+                : 'Only administrators can change data forwarding.'
             }
-          >
-            <FormControlLabel
-              value="tcp"
-              control={<Radio size="small" />}
-              label="TCP"
-              disabled={!admin}
-            />
-            <FormControlLabel
-              value="udp"
-              control={<Radio size="small" />}
-              label="UDP"
-              disabled={!admin}
-            />
-          </RadioGroup>
-        </Field>
-      </div>
+          />
+          <Field label="Protocol">
+            <RadioGroup
+              row
+              value={attributes.forwardProtocol || 'tcp'}
+              onChange={(event) =>
+                setAttribute('forwardProtocol', event.target.value === 'udp' ? 'udp' : undefined)
+              }
+            >
+              <FormControlLabel
+                value="tcp"
+                control={<Radio size="small" />}
+                label="TCP"
+                disabled={!admin}
+              />
+              <FormControlLabel
+                value="udp"
+                control={<Radio size="small" />}
+                label="UDP"
+                disabled={!admin}
+              />
+            </RadioGroup>
+          </Field>
+        </div>
+      )}
       <SelectInput
         label="Time adjustment"
         value={attributes.timeAdjustment != null ? Number(attributes.timeAdjustment) : ''}

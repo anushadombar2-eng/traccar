@@ -16,6 +16,7 @@
 package org.traccar.api.gpswox;
 
 import com.google.inject.Provider;
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.model.ApiRecord;
 import org.traccar.model.Device;
 import org.traccar.model.Event;
@@ -111,12 +112,14 @@ public class ReportApi extends GpswoxModule {
     @Override
     public void register(GpswoxRouter router) {
         router.add("GET", "get_reports_types", request -> ok("items", typeList()));
-        router.add("GET", "get_reports", this::getReports);
+        router.add("GET", "get_reports",
+                requires(FeaturePermissions.REPORTS, FeaturePermissions.VIEW, this::getReports));
         router.add("GET", "add_report_data", this::formData);
         router.add("POST", "add_report", request -> saveReport(request, null));
         router.add("POST,PUT", "edit_report", request -> saveReport(request, requestReport(request)));
         router.add("GET,POST,DELETE", "destroy_report", this::destroyReport);
-        router.add("POST,GET", "generate_report", this::generate);
+        router.add("POST,GET", "generate_report",
+                requires(FeaturePermissions.REPORTS, FeaturePermissions.VIEW, this::generate));
         router.add("GET", "reports/logs", request -> ok("data", List.of(),
                 "pagination", pagination(0, 50, 1, "/api/reports/logs")));
         router.add("GET", "reports/logs/{id}/download", request -> {

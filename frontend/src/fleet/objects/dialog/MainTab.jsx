@@ -2,8 +2,9 @@ import dayjs from 'dayjs';
 import { AutocompleteInput, CheckField, DateInput, TextInput, useFieldStyles } from './fields';
 import { apnPresets, manufacturers } from './activation';
 
-const MainTab = ({ item, setItem, manager, activation, setActivation, protocols }) => {
+const MainTab = ({ item, setItem, field, manager, activation, setActivation, protocols }) => {
   const { classes } = useFieldStyles();
+  const access = field || (() => ({ hidden: false, locked: false }));
 
   const setActivationValue = (key, value) =>
     setActivation((previous) => ({ ...previous, [key]: value }));
@@ -24,27 +25,33 @@ const MainTab = ({ item, setItem, manager, activation, setActivation, protocols 
         value={item.name}
         onChange={(value) => setItem((previous) => ({ ...previous, name: value }))}
         placeholder="Insert name..."
+        disabled={access('name').locked}
       />
-      <TextInput
-        label="IMEI"
-        required
-        value={item.uniqueId}
-        onChange={(value) => setItem((previous) => ({ ...previous, uniqueId: value.trim() }))}
-        placeholder="Insert IMEI..."
-        helper="The tracker identifier, usually the 15-digit IMEI printed on the device label."
-      />
-      <DateInput
-        label="Expiration date"
-        value={item.expirationTime ? dayjs(item.expirationTime).format('YYYY-MM-DD') : ''}
-        onChange={(value) =>
-          setItem((previous) => ({
-            ...previous,
-            expirationTime: value ? dayjs(value).endOf('day').toISOString() : null,
-          }))
-        }
-        disabled={!manager}
-        helper={item.expirationTime ? null : 'Unlimited when empty.'}
-      />
+      {!access('imei').hidden && (
+        <TextInput
+          label="IMEI"
+          required
+          value={item.uniqueId}
+          onChange={(value) => setItem((previous) => ({ ...previous, uniqueId: value.trim() }))}
+          placeholder="Insert IMEI..."
+          helper="The tracker identifier, usually the 15-digit IMEI printed on the device label."
+          disabled={access('imei').locked}
+        />
+      )}
+      {!access('expiration_date').hidden && (
+        <DateInput
+          label="Expiration date"
+          value={item.expirationTime ? dayjs(item.expirationTime).format('YYYY-MM-DD') : ''}
+          onChange={(value) =>
+            setItem((previous) => ({
+              ...previous,
+              expirationTime: value ? dayjs(value).endOf('day').toISOString() : null,
+            }))
+          }
+          disabled={!manager}
+          helper={item.expirationTime ? null : 'Unlimited when empty.'}
+        />
+      )}
       <CheckField
         label="GPS device activation"
         checked={activation.enabled}

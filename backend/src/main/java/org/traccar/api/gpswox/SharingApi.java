@@ -15,6 +15,7 @@
  */
 package org.traccar.api.gpswox;
 
+import org.traccar.api.security.FeaturePermissions;
 import org.traccar.api.signature.TokenManager;
 import org.traccar.api.signature.TokenPurpose;
 import org.traccar.config.Keys;
@@ -58,12 +59,17 @@ public class SharingApi extends GpswoxModule {
 
     @Override
     public void register(GpswoxRouter router) {
-        router.add("GET", "sharing", this::list);
-        router.add("POST", "sharing", request -> save(request, null));
-        router.add("GET", "sharing/{id}", request -> map("data", item(request, requestShare(request))));
-        router.add("PUT,POST", "sharing/{id}", request -> save(request, requestShare(request)));
-        router.add("DELETE", "sharing/{id}", this::delete);
-        router.add("PUT,POST", "sharing/{id}/devices", this::updateDevices);
+        router.add("GET", "sharing", requires(FeaturePermissions.SHARING, FeaturePermissions.VIEW, this::list));
+        router.add("POST", "sharing",
+                requires(FeaturePermissions.SHARING, FeaturePermissions.EDIT, request -> save(request, null)));
+        router.add("GET", "sharing/{id}", requires(FeaturePermissions.SHARING, FeaturePermissions.VIEW,
+                request -> map("data", item(request, requestShare(request)))));
+        router.add("PUT,POST", "sharing/{id}", requires(FeaturePermissions.SHARING, FeaturePermissions.EDIT,
+                request -> save(request, requestShare(request))));
+        router.add("DELETE", "sharing/{id}",
+                requires(FeaturePermissions.SHARING, FeaturePermissions.REMOVE, this::delete));
+        router.add("PUT,POST", "sharing/{id}/devices",
+                requires(FeaturePermissions.SHARING, FeaturePermissions.EDIT, this::updateDevices));
     }
 
     private static String prefix(long userId) {

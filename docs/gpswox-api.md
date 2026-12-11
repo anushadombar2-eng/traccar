@@ -47,6 +47,29 @@ curl -X POST "http://<server>/api/add_geofence?user_api_hash=<hash>" -H "Content
 | Reports | API records; `generate_report` returns a download link valid for one hour (HTML, CSV, XLSX, JSON) |
 | Tags, companies, task sets, call actions, broadcast messages | API records |
 
+## Clients, permissions and sensor groups
+
+The client dialog (Admin, Clients) stores its settings as user attributes; the server enforces them for the Traccar
+API and this API:
+
+- `role`: user, manager, demo, operator or admin. Demo accounts are read-only; operators can not change objects.
+  `group_id` 5 is Operator.
+- `permissions`: comma separated `feature:flags` entries with `v` (view), `e` (edit) and `r` (remove), for example
+  `alerts:v,history:,device.imei:v`. Features without an entry keep all actions. Device fields use the `device.`
+  prefix. Managers can only pass on actions they have. The `permissions` object of `login` and `get_user_data`
+  follows the same matrix.
+- `loginPeriods`: seven hex masks, Monday first, bit N allows the hour N in the time zone of the client. Outside
+  these hours login and running sessions are refused.
+- `objectsList`: JSON with the columns, sort and page size of the objects table (map, Objects list button).
+- `activeMapStyles`: maps offered to the client.
+
+`POST /api/users/{id}/token` returns an API hash of a managed client, `POST /api/users/{id}/welcome` sends the
+"Account created" e-mail (needs SMTP).
+
+Sensor groups (Admin, Sensor groups) are item groups of type `sensor`; `attributes.sensors` lists computed attribute
+templates. Applying a group in the Sensors tab of an object links the matching computed attributes, creating them
+once and sharing them between objects.
+
 ## Limits
 
 - Dash cam: live video and photo requests work for devices whose protocol supports video commands
