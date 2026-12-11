@@ -71,6 +71,20 @@ public class Event extends Message {
     public static final String TYPE_DRIVER_CHANGED = "driverChanged";
     public static final String TYPE_MEDIA = "media";
 
+    // Rule based alerts, each event targets one alert through the "alertId" attribute
+    public static final String TYPE_ALERT_OVERSPEED = "alertOverspeed";
+    public static final String TYPE_ALERT_STOP_DURATION = "alertStopDuration";
+    public static final String TYPE_ALERT_OFFLINE_DURATION = "alertOfflineDuration";
+    public static final String TYPE_ALERT_MOVE_DURATION = "alertMoveDuration";
+    public static final String TYPE_ALERT_IGNITION_DURATION = "alertIgnitionDuration";
+    public static final String TYPE_ALERT_IDLE_DURATION = "alertIdleDuration";
+    public static final String TYPE_ALERT_START_MOVING = "alertStartMoving";
+    public static final String TYPE_ALERT_DISTANCE = "alertDistance";
+    public static final String TYPE_ALERT_POI_STOP = "alertPoiStop";
+    public static final String TYPE_ALERT_POI_IDLE = "alertPoiIdle";
+    public static final String TYPE_ALERT_TASK_STATUS = "alertTaskStatus";
+    public static final String TYPE_ALERT_EXPIRATION = "alertExpiration";
+
     private Date eventTime;
 
     public Date getEventTime() {

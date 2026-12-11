@@ -16,21 +16,33 @@
 package org.traccar.api.resource;
 
 import org.traccar.api.SimpleObjectResource;
+import org.traccar.database.NotificationManager;
 import org.traccar.model.Device;
+import org.traccar.model.Event;
+import org.traccar.model.Position;
 import org.traccar.model.Task;
 import org.traccar.storage.StorageException;
+import org.traccar.storage.query.Columns;
+import org.traccar.storage.query.Condition;
+import org.traccar.storage.query.Request;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Path("tasks")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class TaskResource extends SimpleObjectResource<Task> {
+
+    @Inject
+    private NotificationManager notificationManager;
 
     public TaskResource() {
         super(Task.class, "id", List.of("title", "description"));
@@ -42,16 +54,35 @@ public class TaskResource extends SimpleObjectResource<Task> {
         }
     }
 
+    // Task status alerts, the event is linked to the object of the task
+    private void notifyStatus(Task task, String previousStatus) {
+        if (task.getDeviceId() > 0 && task.getStatus() != null && !task.getStatus().equals(previousStatus)) {
+            Event event = new Event(Event.TYPE_ALERT_TASK_STATUS, task.getDeviceId());
+            event.set("taskId", task.getId());
+            event.set("taskTitle", task.getTitle());
+            event.set("status", task.getStatus());
+            Map<Event, Position> events = new HashMap<>();
+            events.put(event, null);
+            notificationManager.updateEvents(events);
+        }
+    }
+
     @Override
     public Response add(Task entity) throws Exception {
         checkDevice(entity.getDeviceId());
-        return super.add(entity);
+        Response response = super.add(entity);
+        notifyStatus(entity, null);
+        return response;
     }
 
     @Override
     public Response update(Task entity) throws Exception {
         checkDevice(entity.getDeviceId());
-        return super.update(entity);
+        Task before = storage.getObject(Task.class, new Request(
+                new Columns.Include("status"), new Condition.Equals("id", entity.getId())));
+        Response response = super.update(entity);
+        notifyStatus(entity, before != null ? before.getStatus() : null);
+        return response;
     }
 
 }

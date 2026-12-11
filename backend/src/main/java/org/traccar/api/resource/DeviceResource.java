@@ -23,6 +23,7 @@ import org.traccar.helper.model.PositionUtil;
 import org.traccar.model.Device;
 import org.traccar.model.DeviceAccumulators;
 import org.traccar.model.LinkedDevice;
+import org.traccar.model.Notification;
 import org.traccar.model.Position;
 import org.traccar.model.User;
 import org.traccar.session.ConnectionManager;
@@ -93,6 +94,7 @@ public class DeviceResource extends BaseObjectResource<Device> {
             @QueryParam("uniqueId") List<String> uniqueIds,
             @QueryParam("id") List<Long> deviceIds,
             @QueryParam("deviceId") long linkedFromDeviceId,
+            @QueryParam("notificationId") long notificationId,
             @QueryParam("excludeAttributes") boolean excludeAttributes,
             @QueryParam("limit") int limit, @QueryParam("offset") int offset,
             @QueryParam("keyword") String keyword) throws StorageException {
@@ -139,6 +141,12 @@ public class DeviceResource extends BaseObjectResource<Device> {
                 permissionsService.checkPermission(Device.class, getUserId(), linkedFromDeviceId);
                 conditions.add(new Condition.Permission(
                         Device.class, linkedFromDeviceId, LinkedDevice.class).excludeGroups());
+            }
+
+            if (notificationId > 0) {
+                permissionsService.checkPermission(Notification.class, getUserId(), notificationId);
+                conditions.add(new Condition.Permission(
+                        Device.class, Notification.class, notificationId).excludeGroups());
             }
 
             if (keyword != null && !keyword.isEmpty()) {

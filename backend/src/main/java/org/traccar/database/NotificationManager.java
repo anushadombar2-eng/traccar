@@ -18,6 +18,8 @@ package org.traccar.database;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.traccar.alert.AlertActions;
+import org.traccar.alert.AlertRules;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
 import org.traccar.forward.EventData;
@@ -26,15 +28,19 @@ import org.traccar.geocoder.Geocoder;
 import org.traccar.helper.DateUtil;
 import org.traccar.model.Calendar;
 import org.traccar.model.Device;
+import org.traccar.model.Driver;
 import org.traccar.model.Event;
 import org.traccar.model.Geofence;
 import org.traccar.model.Maintenance;
+import org.traccar.model.Notification;
 import org.traccar.model.Position;
+import org.traccar.model.User;
 import org.traccar.notification.NotificatorManager;
 import org.traccar.session.cache.CacheManager;
 import org.traccar.storage.Storage;
 import org.traccar.storage.StorageException;
 import org.traccar.storage.query.Columns;
+import org.traccar.storage.query.Condition;
 import org.traccar.storage.query.Request;
 
 import jakarta.annotation.Nullable;
@@ -42,10 +48,12 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Singleton
 public class NotificationManager {
@@ -57,20 +65,23 @@ public class NotificationManager {
     private final EventForwarder eventForwarder;
     private final NotificatorManager notificatorManager;
     private final Geocoder geocoder;
+    private final AlertActions alertActions;
 
     private final boolean geocodeOnRequest;
     private final long timeThreshold;
     private final Set<Long> blockedUsers = new HashSet<>();
+    private final Map<String, Long> lastNotified = new ConcurrentHashMap<>();
 
     @Inject
     public NotificationManager(
             Config config, Storage storage, CacheManager cacheManager, @Nullable EventForwarder eventForwarder,
-            NotificatorManager notificatorManager, @Nullable Geocoder geocoder) {
+            NotificatorManager notificatorManager, @Nullable Geocoder geocoder, AlertActions alertActions) {
         this.storage = storage;
         this.cacheManager = cacheManager;
         this.eventForwarder = eventForwarder;
         this.notificatorManager = notificatorManager;
         this.geocoder = geocoder;
+        this.alertActions = alertActions;
         geocodeOnRequest = config.getBoolean(Keys.GEOCODER_ON_REQUEST);
         timeThreshold = config.getLong(Keys.NOTIFICATOR_TIME_THRESHOLD);
         String blockedUsersString = config.getString(Keys.NOTIFICATION_BLOCK_USERS);
@@ -96,8 +107,9 @@ public class NotificationManager {
         }
 
         var notifications = cacheManager.getDeviceNotifications(event.getDeviceId()).stream()
-                .filter(notification -> notification.getType().equals(event.getType()))
+                .filter(notification -> AlertRules.matchesType(notification, event))
                 .filter(notification -> !notification.getBoolean("disabled"))
+                .filter(notification -> AlertRules.matchesTarget(notification, event))
                 .filter(notification -> {
                     if (event.getType().equals(Event.TYPE_ALARM)) {
                         String alarmsAttribute = notification.getString("alarms");
@@ -122,6 +134,12 @@ public class NotificationManager {
                     Calendar calendar = calendarId != 0 ? cacheManager.getObject(Calendar.class, calendarId) : null;
                     return calendar == null || calendar.checkMoment(event.getEventTime());
                 })
+                .filter(notification -> AlertRules.matchesDrivers(notification, event))
+                .filter(notification -> matchesAuthorization(notification, event))
+                .filter(notification -> AlertRules.matchesTaskStatus(notification, event))
+                .filter(notification -> AlertRules.matchesZones(notification, position))
+                .filter(notification -> AlertRules.matchesSchedule(notification, event.getEventTime()))
+                .filter(notification -> checkRepeat(notification, event))
                 .toList();
 
         Device device = cacheManager.getObject(Device.class, event.getDeviceId());
@@ -138,23 +156,80 @@ public class NotificationManager {
             }
 
             notifications.forEach(notification -> {
-                cacheManager.getNotificationUsers(notification.getId(), event.getDeviceId()).forEach(user -> {
-                    if (blockedUsers.contains(user.getId()) || user.getDisabled()) {
-                        LOGGER.info("User {} notification blocked", user.getId());
-                        return;
+                List<User> users = cacheManager.getNotificationUsers(notification.getId(), event.getDeviceId())
+                        .stream()
+                        .filter(user -> {
+                            if (blockedUsers.contains(user.getId()) || user.getDisabled()) {
+                                LOGGER.info("User {} notification blocked", user.getId());
+                                return false;
+                            }
+                            return true;
+                        })
+                        .toList();
+                if (users.isEmpty()) {
+                    return;
+                }
+                for (String notificator : notification.getNotificatorsTypes()) {
+                    if (notificator.isEmpty()) {
+                        continue;
                     }
-                    for (String notificator : notification.getNotificatorsTypes()) {
-                        CompletableFuture.completedFuture(null)
-                                .thenCompose(ignored -> notificatorManager.getNotificator(notificator)
-                                        .sendAsync(notification, user, event, position))
-                                .exceptionally(throwable -> {
-                                    LOGGER.warn("Notification failed", throwable);
-                                    return null;
-                                });
+                    // a command is sent once per event, other channels notify every user
+                    List<User> recipients = notificator.equals("command") ? List.of(users.get(0)) : users;
+                    for (User user : recipients) {
+                        send(notificator, notification, user, event, position);
                     }
-                });
+                }
+                try {
+                    alertActions.run(notification, users.get(0), event, position);
+                } catch (RuntimeException e) {
+                    LOGGER.warn("Alert actions failed", e);
+                }
             });
         }
+    }
+
+    private void send(String notificator, Notification notification, User user, Event event, Position position) {
+        CompletableFuture.completedFuture(null)
+                .thenCompose(ignored -> notificatorManager.getNotificator(notificator)
+                        .sendAsync(notification, user, event, position))
+                .exceptionally(throwable -> {
+                    LOGGER.warn("Notification failed", throwable);
+                    return null;
+                });
+    }
+
+    private boolean matchesAuthorization(Notification notification, Event event) {
+        if (!AlertRules.TYPE_DRIVER_AUTHORIZATION.equals(notification.getType())) {
+            return true;
+        }
+        String driverUniqueId = event.getString(Position.KEY_DRIVER_UNIQUE_ID);
+        boolean known = false;
+        if (driverUniqueId != null) {
+            try {
+                known = storage.getObject(Driver.class, new Request(
+                        new Columns.Include("id"), new Condition.Equals("uniqueId", driverUniqueId))) != null;
+            } catch (StorageException e) {
+                LOGGER.warn("Driver lookup error", e);
+                return false;
+            }
+        }
+        return known == "yes".equalsIgnoreCase(notification.getString("authorized"));
+    }
+
+    private boolean checkRepeat(Notification notification, Event event) {
+        double minutes = AlertRules.getNumber(notification, "ignoreRepeatMinutes");
+        if (minutes <= 0) {
+            return true;
+        }
+        String key = notification.getId() + ":" + event.getDeviceId();
+        long now = System.currentTimeMillis();
+        Long last = lastNotified.get(key);
+        if (last != null && now - last < minutes * 60_000) {
+            LOGGER.info("Alert {} repeated within {} minutes, skipped", notification.getId(), minutes);
+            return false;
+        }
+        lastNotified.put(key, now);
+        return true;
     }
 
     private void forwardEvent(Event event, Position position) {

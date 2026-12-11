@@ -13,7 +13,7 @@ const TasksPage = () => (
         name: 'status',
         label: 'Status',
         type: 'select',
-        options: ['Pending', 'In progress', 'Completed'],
+        options: ['Pending', 'In progress', 'Failed', 'Completed'],
         defaultValue: 'Pending',
       },
       { name: 'description', label: 'Notes', type: 'textarea' },

@@ -56,6 +56,14 @@ public final class NotificatorWeb extends Notificator {
             var message = notificationFormatter.formatMessage(notification, user, event, position);
             copy.set("message", message.digest());
 
+            // display settings from the alert dialog (Notifications tab)
+            if (notification != null) {
+                copy.set("alertName", notification.getDescription());
+                copy.set("alertColor", notification.getString("color"));
+                copy.set("alertSound", notification.getString("sound"));
+                copy.set("alertPopup", notification.getString("popup"));
+            }
+
             connectionManager.updateEvent(true, user.getId(), copy);
             return CompletableFuture.completedFuture(null);
         } catch (Exception e) {

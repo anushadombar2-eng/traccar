@@ -1,5 +1,4 @@
 import { useReducer, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
   Box,
@@ -28,10 +27,11 @@ import dayjs from 'dayjs';
 import FleetPage from './FleetPage';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { formatNotificationTitle, formatTime } from '../common/util/formatter';
-import { prefixString } from '../common/util/stringUtils';
 import { useRestriction } from '../common/util/permissions';
 import { useAsyncTask, useCatch } from '../reactHelper';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import AlertDialog from './alerts/AlertDialog';
+import { alertTypeLabel } from './alerts/alertTypes';
 
 const Empty = ({ text }) => (
   <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
@@ -39,12 +39,36 @@ const Empty = ({ text }) => (
   </Typography>
 );
 
+// Channels of an alert, as set in the Notifications and Command tabs of the alert dialog.
+const channelLabels = (item, t) => {
+  const labels = [];
+  const types = (item.notificators || '').split(',').map((value) => value.trim());
+  const attributes = item.attributes || {};
+  if (types.includes('web')) {
+    if (attributes.popup !== 'none') labels.push('Popup');
+    if (attributes.sound || !attributes.alertType) labels.push('Sound');
+  }
+  types
+    .filter((type) => type && type !== 'web')
+    .forEach((type) =>
+      labels.push(
+        type === 'command'
+          ? 'Command'
+          : t(`notificator${type.charAt(0).toUpperCase()}${type.slice(1)}`) || type,
+      ),
+    );
+  if (attributes.emails) labels.push('Email');
+  if (attributes.webhookUrl) labels.push('Webhook');
+  if (attributes.shareEmails) labels.push('Sharing link');
+  return labels.length ? labels.join(', ') : '—';
+};
+
 const RulesTab = () => {
-  const navigate = useNavigate();
   const t = useTranslation();
   const readonly = useRestriction('readonly');
   const [items, setItems] = useState([]);
   const [reloadKey, reload] = useReducer((value) => value + 1, 0);
+  const [dialog, setDialog] = useState(null);
 
   useAsyncTask(
     async ({ signal }) => {
@@ -72,15 +96,6 @@ const RulesTab = () => {
     reload();
   });
 
-  const formatList = (prefix, value) =>
-    value
-      ? value
-          .split(/[, ]+/)
-          .filter(Boolean)
-          .map((it) => t(prefixString(prefix, it)))
-          .join(', ')
-      : '—';
-
   return (
     <>
       {!readonly && (
@@ -88,7 +103,7 @@ const RulesTab = () => {
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => navigate('/settings/notification')}
+            onClick={() => setDialog({ key: Date.now() })}
           >
             Add alert
           </Button>
@@ -101,7 +116,6 @@ const RulesTab = () => {
               <TableCell>Active</TableCell>
               <TableCell>Name</TableCell>
               <TableCell>Type</TableCell>
-              <TableCell>All objects</TableCell>
               <TableCell>Channels</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
@@ -117,17 +131,31 @@ const RulesTab = () => {
                     onChange={() => toggle(item)}
                   />
                 </TableCell>
-                <TableCell>{item.description || t(prefixString('event', item.type))}</TableCell>
-                <TableCell>{t(prefixString('event', item.type))}</TableCell>
-                <TableCell>{item.always ? 'Yes' : 'Selected'}</TableCell>
-                <TableCell>{formatList('notificator', item.notificators)}</TableCell>
+                <TableCell>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {item.attributes?.color && (
+                      <Box
+                        sx={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: '50%',
+                          flexShrink: 0,
+                          backgroundColor: item.attributes.color,
+                        }}
+                      />
+                    )}
+                    {item.description || alertTypeLabel(item, t)}
+                  </Box>
+                </TableCell>
+                <TableCell>{alertTypeLabel(item, t)}</TableCell>
+                <TableCell>{channelLabels(item, t)}</TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   <Tooltip title="Edit">
                     <span>
                       <IconButton
                         size="small"
                         disabled={readonly}
-                        onClick={() => navigate(`/settings/notification/${item.id}`)}
+                        onClick={() => setDialog({ key: Date.now(), notificationId: item.id })}
                       >
                         <EditIcon fontSize="small" />
                       </IconButton>
@@ -152,6 +180,14 @@ const RulesTab = () => {
         </Table>
       </TableContainer>
       {!items.length && <Empty text="No alerts configured. Select Add alert to create one." />}
+      {dialog && (
+        <AlertDialog
+          key={dialog.key}
+          notificationId={dialog.notificationId}
+          onClose={() => setDialog(null)}
+          onSaved={reload}
+        />
+      )}
     </>
   );
 };
@@ -162,6 +198,13 @@ const EventsTab = () => {
   const liveEvents = useSelector((state) => state.events.items);
   const [period, setPeriod] = useState('live');
   const [items, setItems] = useState([]);
+  const [alerts, setAlerts] = useState({});
+
+  useAsyncTask(async ({ signal }) => {
+    const response = await fetchOrThrow('api/notifications', { signal });
+    const list = await response.json();
+    setAlerts(Object.fromEntries(list.map((item) => [item.id, item])));
+  }, []);
   // Join IDs so live device updates don't trigger a refetch.
   const deviceIds = Object.keys(devices).join(',');
 
@@ -225,10 +268,24 @@ const EventsTab = () => {
                     color="warning"
                     variant="outlined"
                     icon={<WarningAmberIcon />}
-                    label={formatNotificationTitle(t, {
-                      type: event.type,
-                      attributes: { alarms: event.attributes?.alarm },
-                    })}
+                    sx={
+                      event.attributes?.alertColor ||
+                      alerts[event.attributes?.alertId]?.attributes?.color
+                        ? {
+                            borderColor:
+                              event.attributes?.alertColor ||
+                              alerts[event.attributes?.alertId]?.attributes?.color,
+                          }
+                        : undefined
+                    }
+                    label={
+                      event.attributes?.alertName ||
+                      alerts[event.attributes?.alertId]?.description ||
+                      formatNotificationTitle(t, {
+                        type: event.type,
+                        attributes: { alarms: event.attributes?.alarm },
+                      })
+                    }
                   />
                 </TableCell>
                 <TableCell>{formatTime(event.eventTime, 'seconds')}</TableCell>

@@ -6,6 +6,7 @@ import { useCatchCallback, useAsyncTask } from './reactHelper';
 import { snackBarDurationLongMs } from './common/util/duration';
 import alarm from './resources/alarm.mp3';
 import { eventsActions } from './store/events';
+import { playAlertSound } from './common/util/alertSounds';
 import useFeatures from './common/util/useFeatures';
 import { useAttributePreference } from './common/util/preferences';
 import {
@@ -52,22 +53,34 @@ const SocketController = () => {
       if (!features.disableEvents) {
         dispatch(eventsActions.add(events));
       }
-      if (
+      // Alerts from the alert dialog carry their own sound and popup settings.
+      const alertSound = events.find((e) => e.attributes.alertSound)?.attributes.alertSound;
+      if (alertSound) {
+        playAlertSound(alertSound);
+      } else if (
         events.some(
           (e) =>
-            soundEvents.includes(e.type) ||
-            (e.type === 'alarm' && soundAlarms.includes(e.attributes.alarm)),
+            !e.attributes.alertPopup &&
+            (soundEvents.includes(e.type) ||
+              (e.type === 'alarm' && soundAlarms.includes(e.attributes.alarm))),
         )
       ) {
         playAlarm();
       }
       events.forEach((event) => {
-        if (event.attributes.message) {
+        const { message, alertName, alertPopup } = event.attributes;
+        if (message && alertPopup !== 'none') {
+          let duration = snackBarDurationLongMs;
+          if (alertPopup === 'sticky') {
+            duration = null;
+          } else if (Number(alertPopup) > 0) {
+            duration = Number(alertPopup) * 1000;
+          }
           dispatch(
             messagesActions.push({
-              message: event.attributes.message,
+              message: alertName ? `${alertName}: ${message}` : message,
               severity: 'info',
-              duration: snackBarDurationLongMs,
+              duration,
             }),
           );
         }

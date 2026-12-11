@@ -1,0 +1,20 @@
+#if($notification && $notification.description)
+#set($alertName = $notification.description)
+#else
+#set($alertName = "Alert")
+#end
+#set($subject = "$esc.html($device.name): started moving")
+#set($digest = "$device.name started moving after a stop of $event.getLong('stopDuration') min at $dateTool.format('yyyy-MM-dd HH:mm:ss', $event.eventTime, $locale, $timezone)")
+<!DOCTYPE html>
+<html>
+<body>
+Alert: $esc.html($alertName)<br>
+Device: $esc.html($device.name)<br>
+Stop before moving: $event.getLong('stopDuration') min<br>
+Time: $dateTool.format('yyyy-MM-dd HH:mm:ss', $event.eventTime, $locale, $timezone)<br>
+#if($position)Point: <a href="$webUrl/event/$event.id">#{if}($position.address)$esc.html($position.address)#{else}$position.latitude&deg;, $position.longitude&deg;#{end}</a><br>
+#end
+<br>
+<a href="$webUrl/unsubscribe?token=$token">Unsubscribe</a>
+</body>
+</html>
