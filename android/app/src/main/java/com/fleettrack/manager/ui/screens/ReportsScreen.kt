@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -172,10 +174,10 @@ fun ReportsScreen(viewModel: AppViewModel) {
 private fun ReportPicker(onOpen: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(reportTypes.chunked(2)) { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { type ->
                     Card(
-                        modifier = Modifier.weight(1f).clickable { onOpen(type.key) },
+                        modifier = Modifier.weight(1f).fillMaxHeight().clickable { onOpen(type.key) },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     ) {
                         Column(Modifier.padding(14.dp)) {
@@ -183,12 +185,12 @@ private fun ReportPicker(onOpen: (String) -> Unit) {
                                 Icon(type.icon, contentDescription = null, tint = type.color)
                             }
                             Spacer(Modifier.height(10.dp))
-                            Text(stringResource(type.label), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(type.label), fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             Text(
                                 stringResource(type.description),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = 4,
                                 minLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )

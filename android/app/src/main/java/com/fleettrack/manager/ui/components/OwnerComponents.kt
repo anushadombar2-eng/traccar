@@ -34,6 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
 import com.fleettrack.manager.R
 import com.fleettrack.manager.core.model.parseInstant
 import java.time.Duration
@@ -86,6 +90,7 @@ fun StateTile(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
             .background(if (selected) color.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface)
@@ -95,16 +100,10 @@ fun StateTile(
                 shape = MaterialTheme.shapes.medium,
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
         Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = color, fontWeight = FontWeight.Bold)
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-        )
+        FitText(label, MaterialTheme.typography.labelSmall, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -134,7 +133,7 @@ fun QuickAction(
             Icon(icon, contentDescription = label, tint = color)
         }
         Spacer(Modifier.height(4.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
@@ -226,5 +225,34 @@ fun sinceText(value: String?): String {
         minutes < 60 -> stringResource(R.string.since_minutes, minutes.toInt())
         minutes < 24 * 60 -> stringResource(R.string.since_hours, (minutes / 60).toInt())
         else -> stringResource(R.string.since_days, (minutes / (24 * 60)).toInt())
+    }
+}
+
+/**
+ * Single-line centred text that shrinks (down to [minScale]) instead of wrapping,
+ * so long words in some languages don't break in the middle. The size is picked
+ * by measuring before drawing, so there is no flicker.
+ */
+@Composable
+fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, minScale: Float = 0.7f) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val maxWidth = constraints.maxWidth
+        val fitted = remember(text, style, maxWidth) {
+            if (!constraints.hasBoundedWidth || !style.fontSize.isSp) return@remember style
+            var scale = 1f
+            while (scale > minScale) {
+                val width = measurer.measure(
+                    text,
+                    style.copy(fontSize = style.fontSize * scale),
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width
+                if (width <= maxWidth) break
+                scale = (scale - 0.05f).coerceAtLeast(minScale)
+            }
+            style.copy(fontSize = style.fontSize * scale)
+        }
+        Text(text, style = fitted, color = color, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
     }
 }

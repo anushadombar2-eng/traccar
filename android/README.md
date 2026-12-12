@@ -15,8 +15,8 @@ FleetTrack is an original Android companion app for the Traccar fleet-management
 - **Documents**: insurance, PUC, fitness, permit, road tax and RC numbers and expiry dates per vehicle (stored as device attributes such as `docInsuranceExpiry`), with expired / expiring-in-30-days status
 - **Reports**: daily distance, summary, trips, stops, overspeed, ignition, fuel refills/drops, geofence, all alerts and route points, as cards for any period and any vehicles, with Excel (CSV) export; scheduled email reports
 - **Share live location**: link valid for 1 hour, 8 hours, 24 hours or 7 days, with QR code and WhatsApp
-- **Settings**: in-app language (phone language, English, हिन्दी), theme, map style, units, notifications, server and sign out
-- **Hindi** on every screen and in phone notifications (`res/values-hi`)
+- **Settings**: in-app language, theme, map style, units, notifications, server and sign out
+- **Languages**: English, Hindi, Kannada, Telugu, Tamil and Marathi on every screen and in phone notifications (`res/values-hi`, `values-kn`, `values-te`, `values-ta`, `values-mr`). Settings → Language switches inside the app
 - Tasks, expenses (₹), chat, drivers with phone numbers, maintenance, groups, users and server administration
 - Local notifications for live alerts while the app is running
 

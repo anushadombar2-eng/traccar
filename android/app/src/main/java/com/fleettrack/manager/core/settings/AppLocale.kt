@@ -13,7 +13,15 @@ object AppLocale {
     private const val KEY = "language"
 
     /** Languages the app is translated into; an empty code follows the phone. */
-    val supported = listOf("" to "System", "en" to "English", "hi" to "हिन्दी")
+    val supported = listOf(
+        "" to "System",
+        "en" to "English",
+        "hi" to "हिन्दी",
+        "kn" to "ಕನ್ನಡ",
+        "te" to "తెలుగు",
+        "ta" to "தமிழ்",
+        "mr" to "मराठी",
+    )
 
     fun get(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "") ?: ""
