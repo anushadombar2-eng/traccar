@@ -94,6 +94,10 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    suspend fun reloadNotifications() {
+        runCatching { repository.refreshNotifications() }
+    }
+
     private val _mapFocus = MutableStateFlow<Long?>(null)
     /** Vehicle the live map should select and follow next time it is shown. */
     val mapFocus: StateFlow<Long?> = _mapFocus

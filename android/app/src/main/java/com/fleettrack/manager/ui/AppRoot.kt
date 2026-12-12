@@ -147,7 +147,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onVehicleClick = { navController.navigate("vehicle/$it") },
                     )
                 }
-                composable("alerts") { AlertsScreen(viewModel) }
+                composable("alerts") { AlertsScreen(viewModel, onVehicleClick = { navController.navigate("vehicle/$it") }) }
                 composable("reports") { ReportsScreen(viewModel) }
                 composable("more") {
                     MoreScreen(
