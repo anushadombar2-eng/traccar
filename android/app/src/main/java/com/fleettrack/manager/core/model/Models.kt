@@ -307,5 +307,10 @@ fun formatEventType(type: String): String = when (type) {
     "textMessage" -> "Message"
     "driverChanged" -> "Driver changed"
     "maintenance" -> "Maintenance"
+    "deviceFuelDrop" -> "Fuel drop"
+    "deviceFuelIncrease" -> "Fuel refill"
+    "alertOverspeed" -> "Overspeed"
+    "alertStopDuration" -> "Long stop"
+    "alertIdleDuration" -> "Long idle"
     else -> type.replace(Regex("([A-Z])"), " $1").replaceFirstChar { it.uppercase() }
 }

@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Layers
@@ -36,6 +38,8 @@ import com.fleettrack.manager.ui.components.FleetScreen
 private data class MoreItem(val route: String, val title: String, val subtitle: String, val icon: ImageVector, val adminOnly: Boolean = false)
 
 private val items = listOf(
+    MoreItem("vehicles", "All vehicles", "Search and filter every vehicle", Icons.Default.DirectionsCar),
+    MoreItem("fuel", "Fuel", "Fuel level, refills and drops", Icons.Default.LocalGasStation),
     MoreItem("tasks", "Tasks", "Fleet work and reminders", Icons.Default.TaskAlt),
     MoreItem("expenses", "Expenses", "Fuel, maintenance and costs", Icons.Default.ReceiptLong),
     MoreItem("chat", "Chat", "Messages with devices", Icons.Default.Chat),

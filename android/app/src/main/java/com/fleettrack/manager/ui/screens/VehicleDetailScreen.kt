@@ -53,7 +53,29 @@ import com.fleettrack.manager.ui.AppViewModel
 import com.fleettrack.manager.ui.components.ActionButton
 import com.fleettrack.manager.ui.components.FleetScreen
 import com.fleettrack.manager.ui.components.InfoRow
-import com.fleettrack.manager.ui.components.StatusChip
+import com.fleettrack.manager.ui.components.MiniStat
+import com.fleettrack.manager.ui.components.QuickAction
+import com.fleettrack.manager.ui.components.StateBadge
+import com.fleettrack.manager.ui.components.dial
+import com.fleettrack.manager.ui.components.driverName
+import com.fleettrack.manager.ui.components.driverPhone
+import com.fleettrack.manager.ui.components.navigateTo
+import com.fleettrack.manager.ui.theme.FleetGreen
+import com.fleettrack.manager.ui.theme.FleetRed
+import com.fleettrack.manager.core.model.distanceText
+import com.fleettrack.manager.core.model.formatDuration
+import com.fleettrack.manager.core.model.fuelReading
+import com.fleettrack.manager.core.model.fuelText
+import com.fleettrack.manager.core.model.sinceText
+import com.fleettrack.manager.core.model.vehicleState
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Directions
+import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.launch
@@ -66,6 +88,7 @@ fun VehicleDetailScreen(
     onBack: () -> Unit,
     onHistory: (Long) -> Unit,
     onCommands: (Long) -> Unit,
+    onFuel: (Long) -> Unit,
 ) {
     val devices by viewModel.devices.collectAsState()
     val positions by viewModel.positions.collectAsState()
@@ -79,6 +102,17 @@ fun VehicleDetailScreen(
     var shareLink by remember { mutableStateOf<String?>(null) }
     var sharing by remember { mutableStateOf(false) }
     var shareError by remember { mutableStateOf<String?>(null) }
+    var engineAction by remember { mutableStateOf<String?>(null) }
+    var engineMessage by remember { mutableStateOf<String?>(null) }
+    val drivers by viewModel.drivers.collectAsState()
+    val todaySummary by viewModel.todaySummary.collectAsState()
+    val user by viewModel.user.collectAsState()
+    val today = todaySummary[deviceId]
+    val speedUnit = settings?.speedUnit ?: "kmh"
+    val distanceUnit = settings?.distanceUnit ?: "km"
+    val canControl = user?.readonly == false && user?.deviceReadonly == false
+
+    LaunchedEffect(deviceId) { if (today == null) viewModel.loadToday() }
 
     if (device == null) {
         FleetScreen(title = "Vehicle", navigationIcon = {
@@ -88,6 +122,8 @@ fun VehicleDetailScreen(
         }
         return
     }
+
+    val phone = driverPhone(device, position, drivers)
 
     val share = {
         sharing = true
@@ -121,16 +157,65 @@ fun VehicleDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            StatusChip(device.status, (position?.speed ?: 0.0) > 1.0)
+            val state = vehicleState(device, position)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StateBadge(state)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    "Updated ${sinceText(device.lastUpdate ?: position?.fixTime)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Speed", position?.let { speedText(it.speed, settings?.speedUnit ?: "kmh") } ?: "—", Modifier.weight(1f))
+                StatCard("Speed", position?.let { speedText(it.speed, speedUnit) } ?: "—", Modifier.weight(1f))
                 StatCard("Battery", Attr.double(position?.attributes ?: emptyMap(), "batteryLevel")?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(1f))
                 StatCard("Ignition", Attr.bool(position?.attributes ?: emptyMap(), "ignition")?.let { if (it) "On" else "Off" } ?: "—", Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                ActionButton(Icons.Default.History, "History") { onHistory(deviceId) }
-                ActionButton(Icons.Default.Send, "Command") { onCommands(deviceId) }
-                ActionButton(Icons.Default.Share, "Share") { share() }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Today", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        MiniStat("Distance", today?.let { distanceText(it.distance, distanceUnit) } ?: "—", Modifier.weight(1f))
+                        MiniStat("Top speed", today?.let { speedText(it.maxSpeed, speedUnit) } ?: "—", Modifier.weight(1f))
+                        MiniStat("Engine on", today?.let { formatDuration(it.engineHours) } ?: "—", Modifier.weight(1f))
+                        MiniStat("Fuel", fuelText(fuelReading(position)), Modifier.weight(1f))
+                    }
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                        QuickAction(Icons.Default.History, "History", { onHistory(deviceId) }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.LocalGasStation, "Fuel", { onFuel(deviceId) }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.Directions, "Navigate", {
+                            if (position != null) navigateTo(context, position.latitude, position.longitude, device.name)
+                        }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.Share, "Share", { share() }, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                        QuickAction(Icons.Default.Send, "Command", { onCommands(deviceId) }, modifier = Modifier.weight(1f))
+                        if (phone != null) {
+                            QuickAction(Icons.Default.Call, "Call driver", { dial(context, phone) }, color = FleetGreen, modifier = Modifier.weight(1f))
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                        if (canControl) {
+                            QuickAction(Icons.Default.Lock, "Stop engine", { engineAction = "engineStop" }, color = FleetRed, modifier = Modifier.weight(1f))
+                            QuickAction(Icons.Default.LockOpen, "Start engine", { engineAction = "engineResume" }, color = FleetGreen, modifier = Modifier.weight(1f))
+                        } else {
+                            Spacer(Modifier.weight(2f))
+                        }
+                    }
+                }
+            }
+            if (engineMessage != null) {
+                Text(engineMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+            val driver = driverName(position, drivers)
+            if (driver != null) {
+                InfoRow("Driver", driver)
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
@@ -160,6 +245,37 @@ fun VehicleDetailScreen(
                 Text(shareError!!, color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+
+    engineAction?.let { action ->
+        val stopping = action == "engineStop"
+        AlertDialog(
+            onDismissRequest = { engineAction = null },
+            title = { Text(if (stopping) "Stop engine?" else "Start engine?") },
+            text = {
+                Text(
+                    if (stopping) {
+                        "This cuts fuel or ignition on ${device.name}. Only use it when the vehicle is parked or stolen. " +
+                            "The device must support remote engine stop."
+                    } else {
+                        "This allows ${device.name} to start again."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    engineAction = null
+                    scope.launch {
+                        engineMessage = runCatching { viewModel.sendCommand(deviceId, action) }
+                            .fold(
+                                onSuccess = { if (stopping) "Engine stop command sent." else "Engine start command sent." },
+                                onFailure = { "Command failed: ${it.message}" },
+                            )
+                    }
+                }) { Text(if (stopping) "Stop engine" else "Start engine", color = if (stopping) FleetRed else FleetGreen) }
+            },
+            dismissButton = { TextButton(onClick = { engineAction = null }) { Text("Cancel") } },
+        )
     }
 
     if (sharing) {

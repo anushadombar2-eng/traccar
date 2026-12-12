@@ -4,6 +4,10 @@ FleetTrack is an original Android companion app for the Traccar fleet-management
 
 ## Features
 
+- Owner home dashboard (first tab): fleet counts by state (Running, Idle, Stopped, Offline) that filter the list, distance and alert totals for today, the latest alerts, and a card per vehicle with speed, today's distance, fuel, address and one-tap History, Fuel, Navigate and Call driver actions
+- Fuel screen: current fuel level, fuel graph for today, yesterday or the last 7 days, refills and sudden drops (possible theft) found from parked readings, fuel used and mileage. Needs a fuel sensor reporting the Traccar `fuel` (liters) or `fuelLevel` (percent) attribute
+- Vehicle detail: today's distance, top speed, engine-on time and fuel, Navigate to vehicle, Call driver, and Stop engine / Start engine with a confirmation (uses the `engineStop` and `engineResume` commands; the device must support them, and read-only users don't see these buttons)
+- Driver phone numbers (stored as the driver's `phone` attribute) power the Call driver button
 - Persistent Traccar session with configurable server URL
 - Live map with vehicle markers, speed labels, connection status, map styles, and fit-all
 - Vehicle list with search and online/offline/moving filters

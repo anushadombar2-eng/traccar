@@ -67,7 +67,12 @@ fun DriversScreen(viewModel: AppViewModel) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(driver.name, fontWeight = FontWeight.SemiBold)
-                                    Text(driver.uniqueId, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    val phoneText = com.fleettrack.manager.core.model.Attr.string(driver.attributes, "phone")
+                                    Text(
+                                        listOfNotNull(driver.uniqueId, phoneText).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                                 IconButton(onClick = {
                                     scope.launch {
@@ -88,6 +93,7 @@ fun DriversScreen(viewModel: AppViewModel) {
     if (showAdd) {
         var name by remember { mutableStateOf("") }
         var uniqueId by remember { mutableStateOf("") }
+        var phone by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAdd = false },
             title = { Text("Add driver") },
@@ -95,6 +101,15 @@ fun DriversScreen(viewModel: AppViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(uniqueId, { uniqueId = it }, label = { Text("Identifier") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        phone,
+                        { phone = it.filter { c -> c.isDigit() || c == '+' } },
+                        label = { Text("Phone (optional)") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             },
             confirmButton = {
@@ -105,7 +120,11 @@ fun DriversScreen(viewModel: AppViewModel) {
                             runCatching {
                                 viewModel.api.post<Driver>(
                                     "api/drivers",
-                                    mapOf("name" to name, "uniqueId" to uniqueId, "attributes" to emptyMap<String, String>()),
+                                    mapOf(
+                                        "name" to name,
+                                        "uniqueId" to uniqueId,
+                                        "attributes" to if (phone.isBlank()) emptyMap() else mapOf("phone" to phone),
+                                    ),
                                 )
                             }
                             showAdd = false

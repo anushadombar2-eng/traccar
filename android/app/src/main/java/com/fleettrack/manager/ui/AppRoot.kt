@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -32,9 +32,11 @@ import com.fleettrack.manager.ui.screens.ChatScreen
 import com.fleettrack.manager.ui.screens.CommandsScreen
 import com.fleettrack.manager.ui.screens.DriversScreen
 import com.fleettrack.manager.ui.screens.ExpensesScreen
+import com.fleettrack.manager.ui.screens.FuelScreen
 import com.fleettrack.manager.ui.screens.GeofencesScreen
 import com.fleettrack.manager.ui.screens.GroupsScreen
 import com.fleettrack.manager.ui.screens.HistoryScreen
+import com.fleettrack.manager.ui.screens.HomeScreen
 import com.fleettrack.manager.ui.screens.LoginScreen
 import com.fleettrack.manager.ui.screens.MaintenanceScreen
 import com.fleettrack.manager.ui.screens.MapScreen
@@ -50,8 +52,8 @@ import com.fleettrack.manager.ui.screens.VehiclesScreen
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
+    Tab("home", "Home", Icons.Default.Home),
     Tab("map", "Live map", Icons.Default.Map),
-    Tab("vehicles", "Vehicles", Icons.Default.DirectionsCar),
     Tab("alerts", "Alerts", Icons.Default.NotificationsActive),
     Tab("reports", "Reports", Icons.Default.Assessment),
     Tab("more", "More", Icons.Default.MoreHoriz),
@@ -94,7 +96,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                             selected = route == tab.route,
                             onClick = {
                                 navController.navigate(tab.route) {
-                                    popUpTo("map") { saveState = true }
+                                    popUpTo("home") { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
@@ -108,7 +110,22 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
-            NavHost(navController = navController, startDestination = "map") {
+            NavHost(navController = navController, startDestination = "home") {
+                composable("home") {
+                    HomeScreen(
+                        viewModel = viewModel,
+                        onVehicleClick = { navController.navigate("vehicle/$it") },
+                        onHistory = { navController.navigate("history/$it") },
+                        onFuel = { navController.navigate("fuel/$it") },
+                        onAlerts = {
+                            navController.navigate("alerts") {
+                                popUpTo("home") { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    )
+                }
                 composable("map") {
                     MapScreen(
                         viewModel = viewModel,
@@ -139,6 +156,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onBack = { navController.popBackStack() },
                         onHistory = { navController.navigate("history/$it") },
                         onCommands = { navController.navigate("commands/$it") },
+                        onFuel = { navController.navigate("fuel/$it") },
                     )
                 }
                 composable(
@@ -158,6 +176,17 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                     CommandsScreen(
                         viewModel = viewModel,
                         deviceId = it.arguments!!.getLong("id"),
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable("fuel") { FuelScreen(viewModel, initialDeviceId = null, onBack = { navController.popBackStack() }) }
+                composable(
+                    "fuel/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) {
+                    FuelScreen(
+                        viewModel = viewModel,
+                        initialDeviceId = it.arguments!!.getLong("id"),
                         onBack = { navController.popBackStack() },
                     )
                 }
