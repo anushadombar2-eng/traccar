@@ -22,7 +22,7 @@ class NotificationHelper(private val context: Context) {
                 localized().getString(com.fleettrack.manager.R.string.channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply { description = localized().getString(com.fleettrack.manager.R.string.channel_description) }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 
