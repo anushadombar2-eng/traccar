@@ -73,6 +73,8 @@ import com.fleettrack.manager.core.model.vehicleState
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material3.Switch
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -115,6 +117,9 @@ fun VehicleDetailScreen(
     val speedUnit = settings?.speedUnit ?: "kmh"
     val distanceUnit = settings?.distanceUnit ?: "km"
     val canControl = user?.readonly == false && user?.deviceReadonly == false
+    val rules by viewModel.notifications.collectAsState()
+    val parkingOn = deviceId in com.fleettrack.manager.ui.parkingVehicles(rules)
+    var parkingBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(deviceId) { if (today == null) viewModel.loadToday() }
 
@@ -219,6 +224,36 @@ fun VehicleDetailScreen(
                         } else {
                             Spacer(Modifier.weight(2f))
                         }
+                    }
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.LocalParking, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.size(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.parking_mode), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(if (parkingOn) R.string.parking_on_body else R.string.parking_off_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (parkingBusy) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    } else {
+                        Switch(
+                            checked = parkingOn,
+                            enabled = canControl,
+                            onCheckedChange = { on ->
+                                parkingBusy = true
+                                scope.launch {
+                                    runCatching { viewModel.setParkingMode(deviceId, on) }
+                                        .onFailure { engineMessage = context.getString(R.string.command_failed, it.message ?: "") }
+                                    parkingBusy = false
+                                }
+                            },
+                        )
                     }
                 }
             }

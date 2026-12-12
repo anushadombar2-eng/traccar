@@ -67,7 +67,6 @@ import com.fleettrack.manager.ui.components.EmptyState
 import com.fleettrack.manager.ui.components.FleetScreen
 import com.fleettrack.manager.ui.theme.FleetBlue
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -288,7 +287,7 @@ fun GeofencesScreen(viewModel: AppViewModel) {
                     // Link the zone to every vehicle so enter and exit events are produced.
                     devices.keys.forEach { id ->
                         runCatching {
-                            viewModel.api.post<JsonElement>("api/permissions", mapOf("deviceId" to id, "geofenceId" to created.id))
+                            viewModel.api.post<Unit>("api/permissions", mapOf("deviceId" to id, "geofenceId" to created.id))
                         }
                     }
                 } else {

@@ -78,6 +78,8 @@ import com.fleettrack.manager.core.model.formatTime
 import com.fleettrack.manager.core.model.parseInstant
 import com.fleettrack.manager.core.model.speedText
 import com.fleettrack.manager.ui.AppViewModel
+import com.fleettrack.manager.ui.isParkingRule
+import com.fleettrack.manager.ui.parkingVehicles
 import com.fleettrack.manager.ui.components.EmptyState
 import com.fleettrack.manager.ui.components.FleetScreen
 import com.fleettrack.manager.ui.theme.FleetAmber
@@ -362,7 +364,8 @@ private fun AlertSettings(viewModel: AppViewModel) {
     var editing by remember { mutableStateOf<QuickAlert?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val quickRules = rules.groupBy { Attr.string(it.attributes, QUICK_KEY) }
-    val otherRules = rules.filter { Attr.string(it.attributes, QUICK_KEY) == null }
+    val otherRules = rules.filter { Attr.string(it.attributes, QUICK_KEY) == null && !isParkingRule(it) }
+    val parkingCount = parkingVehicles(rules).size
 
     fun currentValue(alert: QuickAlert): Int? {
         val spec = alert.value ?: return null
@@ -428,6 +431,25 @@ private fun AlertSettings(viewModel: AppViewModel) {
         }
         if (error != null) {
             item { Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(40.dp).background(FleetBlue.copy(alpha = 0.14f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Default.LocalParking, contentDescription = null, tint = FleetBlue) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.parking_mode), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.parking_summary, parkingCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
         items(quickAlerts, key = { it.key }) { alert ->
             val existing = quickRules[alert.key].orEmpty()

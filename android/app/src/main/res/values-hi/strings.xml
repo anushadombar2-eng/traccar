@@ -214,4 +214,8 @@
     <string name="zone_name_hint">जैसे डिपो, ग्राहक, पेट्रोल पंप</string>
     <string name="radius">दायरा</string>
     <string name="center_on_vehicle">किसी वाहन पर केंद्रित करें</string>
+    <string name="parking_mode">पार्किंग मोड</string>
+    <string name="parking_on_body">चालू: वाहन हिलने या इग्निशन चालू होने पर अलर्ट मिलेगा।</string>
+    <string name="parking_off_body">पार्क करते समय चालू करें, ताकि वाहन हिलने पर अलर्ट मिले।</string>
+    <string name="parking_summary">%1$d वाहनों पर चालू। इसे वाहन के पेज से चालू करें।</string>
 </resources>

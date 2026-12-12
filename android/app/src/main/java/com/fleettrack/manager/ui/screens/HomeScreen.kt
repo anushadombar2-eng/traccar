@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
@@ -101,6 +102,8 @@ fun HomeScreen(
     val user by viewModel.user.collectAsState()
     val today by viewModel.todaySummary.collectAsState()
     val todayAlerts by viewModel.todayAlerts.collectAsState()
+    val rules by viewModel.notifications.collectAsState()
+    val parking = com.fleettrack.manager.ui.parkingVehicles(rules)
     val refreshing by viewModel.refreshing.collectAsState()
     val settings by viewModel.settings.collectAsState(initial = null)
     val speedUnit = settings?.speedUnit ?: "kmh"
@@ -212,6 +215,7 @@ fun HomeScreen(
                     if (position != null) navigateTo(context, position.latitude, position.longitude, device.name)
                 },
                 modifier = Modifier.padding(horizontal = 16.dp),
+                parked = device.id in parking,
             )
         }
     }
@@ -328,6 +332,7 @@ private fun OwnerVehicleCard(
     onCall: (String) -> Unit,
     onNavigate: () -> Unit,
     modifier: Modifier = Modifier,
+    parked: Boolean = false,
 ) {
     val accent = stateColor(state)
     Card(
@@ -353,6 +358,14 @@ private fun OwnerVehicleCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (parked) {
+                        Icon(
+                            Icons.Default.LocalParking,
+                            contentDescription = stringResource(R.string.parking_mode),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(end = 6.dp),
                         )
                     }
                     StateBadge(state)

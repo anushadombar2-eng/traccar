@@ -215,4 +215,8 @@
     <string name="zone_name_hint">e.g. Depot, Customer, Petrol pump</string>
     <string name="radius">Radius</string>
     <string name="center_on_vehicle">Centre on a vehicle</string>
+    <string name="parking_mode">Parking mode</string>
+    <string name="parking_on_body">On: you get an alert if this vehicle moves or the ignition turns on.</string>
+    <string name="parking_off_body">Turn on when you park, to get an alert if the vehicle moves.</string>
+    <string name="parking_summary">On for %1$d vehicles. Turn it on from a vehicle\'s page.</string>
 </resources>
