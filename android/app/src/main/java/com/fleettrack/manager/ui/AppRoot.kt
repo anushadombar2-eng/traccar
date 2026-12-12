@@ -86,6 +86,13 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val showTabs = tabs.any { it.route == route }
+    val showOnMap: (Long) -> Unit = { id ->
+        viewModel.focusOnMap(id)
+        navController.navigate("map") {
+            popUpTo("home") { saveState = true }
+            launchSingleTop = true
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -117,6 +124,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onVehicleClick = { navController.navigate("vehicle/$it") },
                         onHistory = { navController.navigate("history/$it") },
                         onFuel = { navController.navigate("fuel/$it") },
+                        onShowOnMap = { showOnMap(it) },
                         onAlerts = {
                             navController.navigate("alerts") {
                                 popUpTo("home") { saveState = true }
@@ -130,6 +138,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                     MapScreen(
                         viewModel = viewModel,
                         onVehicleClick = { navController.navigate("vehicle/$it") },
+                        onHistory = { navController.navigate("history/$it") },
                     )
                 }
                 composable("vehicles") {
@@ -157,6 +166,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onHistory = { navController.navigate("history/$it") },
                         onCommands = { navController.navigate("commands/$it") },
                         onFuel = { navController.navigate("fuel/$it") },
+                        onShowOnMap = { showOnMap(it) },
                     )
                 }
                 composable(

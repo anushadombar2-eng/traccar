@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -90,6 +91,7 @@ fun HomeScreen(
     onVehicleClick: (Long) -> Unit,
     onHistory: (Long) -> Unit,
     onFuel: (Long) -> Unit,
+    onShowOnMap: (Long) -> Unit,
     onAlerts: () -> Unit,
 ) {
     val devices by viewModel.devices.collectAsState()
@@ -204,6 +206,7 @@ fun HomeScreen(
                 onClick = { onVehicleClick(device.id) },
                 onHistory = { onHistory(device.id) },
                 onFuel = { onFuel(device.id) },
+                onMap = { onShowOnMap(device.id) },
                 onCall = { phone -> dial(context, phone) },
                 onNavigate = {
                     if (position != null) navigateTo(context, position.latitude, position.longitude, device.name)
@@ -321,6 +324,7 @@ private fun OwnerVehicleCard(
     onClick: () -> Unit,
     onHistory: () -> Unit,
     onFuel: () -> Unit,
+    onMap: () -> Unit,
     onCall: (String) -> Unit,
     onNavigate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -377,6 +381,7 @@ private fun OwnerVehicleCard(
                 Spacer(Modifier.height(6.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceAround) {
+                    QuickAction(Icons.Default.Map, stringResource(R.string.tab_map), onMap)
                     QuickAction(Icons.Default.History, stringResource(R.string.history), onHistory)
                     QuickAction(Icons.Default.LocalGasStation, stringResource(R.string.fuel), onFuel)
                     QuickAction(Icons.Default.Directions, stringResource(R.string.navigate), onNavigate)

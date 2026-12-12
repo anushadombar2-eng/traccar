@@ -123,4 +123,13 @@
     <string name="more_server_sub">सर्वर कॉन्फ़िगरेशन</string>
     <string name="more_settings">सेटिंग्स</string>
     <string name="more_settings_sub">ऐप प्राथमिकताएँ</string>
+    <string name="map_layers">मैप लेयर</string>
+    <string name="show_all">सभी वाहन दिखाएँ</string>
+    <string name="map_style">मैप स्टाइल</string>
+    <string name="map_streets">सड़कें</string>
+    <string name="map_light">हल्का</string>
+    <string name="map_dark">गहरा</string>
+    <string name="details">विवरण</string>
+    <string name="follow">फ़ॉलो करें</string>
+    <string name="following">फ़ॉलो हो रहा</string>
 </resources>

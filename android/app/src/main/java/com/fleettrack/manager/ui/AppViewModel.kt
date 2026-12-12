@@ -94,6 +94,18 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    private val _mapFocus = MutableStateFlow<Long?>(null)
+    /** Vehicle the live map should select and follow next time it is shown. */
+    val mapFocus: StateFlow<Long?> = _mapFocus
+
+    fun focusOnMap(deviceId: Long) {
+        _mapFocus.value = deviceId
+    }
+
+    fun consumeMapFocus() {
+        _mapFocus.value = null
+    }
+
     suspend fun sendCommand(deviceId: Long, type: String) {
         repository.sendCommand(deviceId, type)
     }

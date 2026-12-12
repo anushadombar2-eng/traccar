@@ -73,6 +73,7 @@ import com.fleettrack.manager.core.model.vehicleState
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
@@ -91,6 +92,7 @@ fun VehicleDetailScreen(
     onHistory: (Long) -> Unit,
     onCommands: (Long) -> Unit,
     onFuel: (Long) -> Unit,
+    onShowOnMap: (Long) -> Unit,
 ) {
     val devices by viewModel.devices.collectAsState()
     val positions by viewModel.positions.collectAsState()
@@ -152,6 +154,11 @@ fun VehicleDetailScreen(
         subtitle = device.uniqueId,
         navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+        },
+        actions = {
+            IconButton(onClick = { onShowOnMap(deviceId) }) {
+                Icon(Icons.Default.Map, contentDescription = stringResource(R.string.tab_map))
+            }
         },
     ) { padding ->
         Column(

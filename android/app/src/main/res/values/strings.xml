@@ -124,4 +124,13 @@
     <string name="more_server_sub">Server configuration</string>
     <string name="more_settings">Settings</string>
     <string name="more_settings_sub">App preferences</string>
+    <string name="map_layers">Map layers</string>
+    <string name="show_all">Show all vehicles</string>
+    <string name="map_style">Map style</string>
+    <string name="map_streets">Streets</string>
+    <string name="map_light">Light</string>
+    <string name="map_dark">Dark</string>
+    <string name="details">Details</string>
+    <string name="follow">Follow</string>
+    <string name="following">Following</string>
 </resources>
