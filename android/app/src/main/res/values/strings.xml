@@ -200,4 +200,19 @@
     <string name="top_speed_value">top %1$s</string>
     <string name="stop_line">P%1$d · Stopped %2$s</string>
     <string name="ok">OK</string>
+    <string name="new_zone">New zone</string>
+    <string name="edit_zone">Edit zone</string>
+    <string name="zones_count">%1$d zones</string>
+    <string name="zone_editor_hint">Move the map to place the zone</string>
+    <string name="add_zone">Add zone</string>
+    <string name="no_zones">No zones yet</string>
+    <string name="no_zones_body">Add a zone such as your depot, a customer site or a city to get alerts when vehicles enter or leave it.</string>
+    <string name="zone_circle">Circle · %1$s</string>
+    <string name="zone_area">Custom area</string>
+    <string name="zone_alert_hint">Turn on Geofence in / out under Alerts → Alert settings to be notified.</string>
+    <string name="delete_zone_q">Delete this zone?</string>
+    <string name="zone_name">Zone name</string>
+    <string name="zone_name_hint">e.g. Depot, Customer, Petrol pump</string>
+    <string name="radius">Radius</string>
+    <string name="center_on_vehicle">Centre on a vehicle</string>
 </resources>

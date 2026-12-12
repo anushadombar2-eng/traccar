@@ -199,4 +199,19 @@
     <string name="top_speed_value">अधिकतम %1$s</string>
     <string name="stop_line">P%1$d · रुका %2$s</string>
     <string name="ok">ठीक है</string>
+    <string name="new_zone">नया क्षेत्र</string>
+    <string name="edit_zone">क्षेत्र बदलें</string>
+    <string name="zones_count">%1$d क्षेत्र</string>
+    <string name="zone_editor_hint">क्षेत्र रखने के लिए मैप खिसकाएँ</string>
+    <string name="add_zone">क्षेत्र जोड़ें</string>
+    <string name="no_zones">अभी कोई क्षेत्र नहीं</string>
+    <string name="no_zones_body">डिपो, ग्राहक की जगह या शहर जैसा क्षेत्र जोड़ें ताकि वाहन आने या जाने पर अलर्ट मिले।</string>
+    <string name="zone_circle">गोला · %1$s</string>
+    <string name="zone_area">कस्टम क्षेत्र</string>
+    <string name="zone_alert_hint">सूचना पाने के लिए अलर्ट → अलर्ट सेटिंग्स में जियोफेंस अंदर / बाहर चालू करें।</string>
+    <string name="delete_zone_q">यह क्षेत्र हटाएँ?</string>
+    <string name="zone_name">क्षेत्र का नाम</string>
+    <string name="zone_name_hint">जैसे डिपो, ग्राहक, पेट्रोल पंप</string>
+    <string name="radius">दायरा</string>
+    <string name="center_on_vehicle">किसी वाहन पर केंद्रित करें</string>
 </resources>
