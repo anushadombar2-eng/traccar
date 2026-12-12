@@ -55,10 +55,13 @@ export FLEETTRACK_KEY_PASSWORD=...
 ./gradlew assembleRelease
 ```
 
-Without those environment variables, `assembleRelease` produces an unsigned APK. The prebuilt APKs for this workspace are in `dist/android/`:
+Without those environment variables, `assembleRelease` produces an unsigned APK.
 
-- `FleetTrack-1.0.0.apk` — signed release
-- `FleetTrack-debug.apk` — debug build
+## Download
+
+The latest signed release is published at http://54.169.50.254/download/FleetTrack.apk (also as `FleetTrack-2.0.0.apk`).
+
+Version 2.0.0 is signed with a new release key, so phones with 1.0.0 installed must uninstall it before installing 2.0.0. Later versions signed with the same key install as normal updates. Keep the release keystore and its password outside this repository.
 
 ## Notes
 
