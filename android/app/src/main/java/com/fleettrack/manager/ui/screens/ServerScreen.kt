@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +51,7 @@ fun ServerScreen(viewModel: AppViewModel) {
         raw = runCatching { viewModel.api.get<Map<String, JsonElement>>("api/server") }.getOrDefault(emptyMap())
     }
 
-    FleetScreen(title = "Server", subtitle = "Traccar configuration") { padding ->
+    FleetScreen(title = stringResource(R.string.more_server), subtitle = stringResource(R.string.more_server_sub)) { padding ->
         Column(
             Modifier
                 .padding(padding)
@@ -60,25 +62,25 @@ fun ServerScreen(viewModel: AppViewModel) {
         ) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
-                    InfoRow("Version", server?.version ?: "—")
-                    InfoRow("Registration", if (server?.registration == true) "Enabled" else "Disabled")
-                    InfoRow("Email", if (server?.emailEnabled == true) "Configured" else "Not configured")
-                    InfoRow("Geocoder", if (server?.geocoderEnabled == true) "Enabled" else "Disabled")
-                    InfoRow("Read only", if (server?.readonly == true) "Yes" else "No")
-                    InfoRow("Device read only", if (server?.deviceReadonly == true) "Yes" else "No")
+                    InfoRow(stringResource(R.string.srv_version), server?.version ?: "—")
+                    InfoRow(stringResource(R.string.srv_registration), if (server?.registration == true) stringResource(R.string.enabled) else stringResource(R.string.disabled))
+                    InfoRow(stringResource(R.string.email), if (server?.emailEnabled == true) stringResource(R.string.configured) else stringResource(R.string.not_configured))
+                    InfoRow(stringResource(R.string.srv_geocoder), if (server?.geocoderEnabled == true) stringResource(R.string.enabled) else stringResource(R.string.disabled))
+                    InfoRow(stringResource(R.string.srv_readonly), if (server?.readonly == true) stringResource(R.string.yes) else stringResource(R.string.no))
+                    InfoRow(stringResource(R.string.srv_device_readonly), if (server?.deviceReadonly == true) stringResource(R.string.yes) else stringResource(R.string.no))
                 }
             }
-            Text("Access", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.srv_access), style = MaterialTheme.typography.titleMedium)
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
                     ToggleRow(
-                        "Allow user registration",
+                        stringResource(R.string.srv_allow_registration),
                         (raw["registration"] as? JsonPrimitive)?.booleanOrNull == true,
                     ) { value -> raw = raw + ("registration" to JsonPrimitive(value)) }
-                    ToggleRow("Read-only mode", (raw["readonly"] as? JsonPrimitive)?.booleanOrNull == true) {
+                    ToggleRow(stringResource(R.string.srv_readonly), (raw["readonly"] as? JsonPrimitive)?.booleanOrNull == true) {
                         raw = raw + ("readonly" to JsonPrimitive(it))
                     }
-                    ToggleRow("Device read-only", (raw["deviceReadonly"] as? JsonPrimitive)?.booleanOrNull == true) {
+                    ToggleRow(stringResource(R.string.srv_device_readonly), (raw["deviceReadonly"] as? JsonPrimitive)?.booleanOrNull == true) {
                         raw = raw + ("deviceReadonly" to JsonPrimitive(it))
                     }
                     Button(
@@ -91,7 +93,7 @@ fun ServerScreen(viewModel: AppViewModel) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (saved) "Saved" else "Save access settings")
+                        Text(if (saved) stringResource(R.string.saved) else stringResource(R.string.srv_save_access))
                     }
                 }
             }
@@ -102,11 +104,11 @@ fun ServerScreen(viewModel: AppViewModel) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Open web console")
+                Text(stringResource(R.string.srv_open_web))
             }
             val attributes = server?.attributes.orEmpty()
             if (attributes.isNotEmpty()) {
-                Text("Server attributes", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.srv_attributes), style = MaterialTheme.typography.titleMedium)
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(16.dp)) {
                         attributes.forEach { (key, value) ->

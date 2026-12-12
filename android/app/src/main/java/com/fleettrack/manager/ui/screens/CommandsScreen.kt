@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,13 +37,13 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 
 private val quickCommands = listOf(
-    "positionSingle" to "Request position",
-    "positionPeriodic" to "Start periodic updates",
-    "positionStop" to "Stop periodic updates",
-    "engineStop" to "Stop engine",
-    "engineResume" to "Resume engine",
-    "alarmArm" to "Arm alarm",
-    "alarmDisarm" to "Disarm alarm",
+    "positionSingle" to R.string.cmd_position,
+    "positionPeriodic" to R.string.cmd_periodic,
+    "positionStop" to R.string.cmd_stop_periodic,
+    "engineStop" to R.string.stop_engine,
+    "engineResume" to R.string.start_engine,
+    "alarmArm" to R.string.cmd_arm,
+    "alarmDisarm" to R.string.cmd_disarm,
 )
 
 @Composable
@@ -49,6 +51,7 @@ fun CommandsScreen(viewModel: AppViewModel, deviceId: Long, onBack: () -> Unit) 
     val devices by viewModel.devices.collectAsState()
     val device = devices[deviceId]
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var saved by remember { mutableStateOf<List<Command>>(emptyList()) }
     var result by remember { mutableStateOf<String?>(null) }
 
@@ -67,13 +70,13 @@ fun CommandsScreen(viewModel: AppViewModel, deviceId: Long, onBack: () -> Unit) 
                         "attributes" to attributes,
                     ),
                 )
-                "Command sent"
-            }.getOrElse { "Failed: ${it.message}" }
+                context.getString(R.string.command_sent)
+            }.getOrElse { context.getString(R.string.command_failed, it.message ?: "") }
         }
     }
 
     FleetScreen(
-        title = "Commands",
+        title = stringResource(R.string.command),
         subtitle = device?.name,
         navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
@@ -84,12 +87,12 @@ fun CommandsScreen(viewModel: AppViewModel, deviceId: Long, onBack: () -> Unit) 
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) { items(quickCommands) { (type, label) ->
-                CommandCard(label, type) { send(type) }
+                CommandCard(stringResource(label), type) { send(type) }
             }
             if (saved.isNotEmpty()) {
                 item {
                     Text(
-                        "Saved commands",
+                        stringResource(R.string.saved_commands),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )

@@ -28,7 +28,7 @@ class AppContainer(context: Context) {
     val api = FleetApi(httpClient, settings, cookieJar)
     val liveSocket = LiveSocket(httpClient, api)
     private val notificationHelper = NotificationHelper(context)
-    val repository = FleetRepository(api, liveSocket) { events ->
-        notificationHelper.notify(events)
+    val repository: FleetRepository = FleetRepository(api, liveSocket) { events ->
+        notificationHelper.notify(events) { id -> repository.devices.value[id]?.name }
     }
 }

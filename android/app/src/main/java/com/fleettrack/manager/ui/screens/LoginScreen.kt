@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +101,7 @@ fun LoginScreen(
                 color = FleetBlue,
             )
             Text(
-                "Live GPS fleet management",
+                stringResource(R.string.login_tagline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,7 +116,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = server,
                         onValueChange = { server = it; onClearError() },
-                        label = { Text("Server URL") },
+                        label = { Text(stringResource(R.string.server_address)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -122,7 +124,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = userEmail,
                         onValueChange = { userEmail = it; onClearError() },
-                        label = { Text("Email") },
+                        label = { Text(stringResource(R.string.email)) },
                         singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
@@ -131,7 +133,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it; onClearError() },
-                        label = { Text("Password") },
+                        label = { Text(stringResource(R.string.password)) },
                         singleLine = true,
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -139,7 +141,7 @@ fun LoginScreen(
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
                                     if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                                    contentDescription = if (passwordVisible) stringResource(R.string.hide_password) else stringResource(R.string.show_password),
                                 )
                             }
                         },
@@ -168,14 +170,14 @@ fun LoginScreen(
                                 color = MaterialTheme.colorScheme.onPrimary,
                             )
                         } else {
-                            Text("Sign in")
+                            Text(stringResource(R.string.sign_in))
                         }
                     }
                 }
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                "Use your Traccar account. The server URL is your fleet server address.",
+                stringResource(R.string.login_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

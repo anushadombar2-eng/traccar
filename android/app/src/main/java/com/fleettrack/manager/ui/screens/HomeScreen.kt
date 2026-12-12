@@ -1,5 +1,6 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.ui.components.eventName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +18,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -62,6 +67,7 @@ import com.fleettrack.manager.core.model.fuelText
 import com.fleettrack.manager.core.model.speedText
 import com.fleettrack.manager.core.model.vehicleState
 import com.fleettrack.manager.ui.AppViewModel
+import com.fleettrack.manager.ui.screens.documentAlerts
 import com.fleettrack.manager.ui.components.EmptyState
 import com.fleettrack.manager.ui.components.MiniStat
 import com.fleettrack.manager.ui.components.QuickAction
@@ -90,6 +96,8 @@ fun HomeScreen(
     onVehicleClick: (Long) -> Unit,
     onHistory: (Long) -> Unit,
     onFuel: (Long) -> Unit,
+    onShowOnMap: (Long) -> Unit,
+    onDocuments: () -> Unit,
     onAlerts: () -> Unit,
 ) {
     val devices by viewModel.devices.collectAsState()
@@ -99,6 +107,8 @@ fun HomeScreen(
     val user by viewModel.user.collectAsState()
     val today by viewModel.todaySummary.collectAsState()
     val todayAlerts by viewModel.todayAlerts.collectAsState()
+    val rules by viewModel.notifications.collectAsState()
+    val parking = com.fleettrack.manager.ui.parkingVehicles(rules)
     val refreshing by viewModel.refreshing.collectAsState()
     val settings by viewModel.settings.collectAsState(initial = null)
     val speedUnit = settings?.speedUnit ?: "kmh"
@@ -140,7 +150,7 @@ fun HomeScreen(
         item {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 StateTile(stringResource(R.string.all), devices.size, MaterialTheme.colorScheme.primary, filter == null, { filter = null }, Modifier.weight(1f))
                 listOf(VehicleState.RUNNING, VehicleState.IDLE, VehicleState.STOPPED, VehicleState.OFFLINE).forEach { state ->
@@ -169,6 +179,43 @@ fun HomeScreen(
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
+        }
+        val expiring = documentAlerts(devices.values)
+        if (expiring.isNotEmpty() && filter == null && keyword.isBlank()) {
+            item {
+                val (firstDevice, firstDocument, firstDate) = expiring.first()
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onDocuments),
+                    colors = CardDefaults.cardColors(containerColor = FleetRed.copy(alpha = 0.08f)),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Description, contentDescription = null, tint = FleetRed)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.doc_banner_title, expiring.size),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.doc_banner_body,
+                                    stringResource(firstDocument.label),
+                                    firstDevice.name,
+                                    firstDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM")),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.see_all),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
         if (todayAlerts.isNotEmpty() && filter == null && keyword.isBlank()) {
             item {
@@ -204,11 +251,13 @@ fun HomeScreen(
                 onClick = { onVehicleClick(device.id) },
                 onHistory = { onHistory(device.id) },
                 onFuel = { onFuel(device.id) },
+                onMap = { onShowOnMap(device.id) },
                 onCall = { phone -> dial(context, phone) },
                 onNavigate = {
                     if (position != null) navigateTo(context, position.latitude, position.longitude, device.name)
                 },
                 modifier = Modifier.padding(horizontal = 16.dp),
+                parked = device.id in parking,
             )
         }
     }
@@ -294,7 +343,7 @@ private fun RecentAlerts(
                     StatusDot(if (event.type == "deviceFuelIncrease") FleetGreen else FleetRed, 8)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(formatEventType(event.type), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(eventName(event.type), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             devices[event.deviceId]?.name ?: stringResource(R.string.vehicle_n, event.deviceId.toInt()),
                             style = MaterialTheme.typography.bodySmall,
@@ -321,9 +370,11 @@ private fun OwnerVehicleCard(
     onClick: () -> Unit,
     onHistory: () -> Unit,
     onFuel: () -> Unit,
+    onMap: () -> Unit,
     onCall: (String) -> Unit,
     onNavigate: () -> Unit,
     modifier: Modifier = Modifier,
+    parked: Boolean = false,
 ) {
     val accent = stateColor(state)
     Card(
@@ -349,6 +400,14 @@ private fun OwnerVehicleCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (parked) {
+                        Icon(
+                            Icons.Default.LocalParking,
+                            contentDescription = stringResource(R.string.parking_mode),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(end = 6.dp),
                         )
                     }
                     StateBadge(state)
@@ -377,6 +436,7 @@ private fun OwnerVehicleCard(
                 Spacer(Modifier.height(6.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceAround) {
+                    QuickAction(Icons.Default.Map, stringResource(R.string.tab_map), onMap)
                     QuickAction(Icons.Default.History, stringResource(R.string.history), onHistory)
                     QuickAction(Icons.Default.LocalGasStation, stringResource(R.string.fuel), onFuel)
                     QuickAction(Icons.Default.Directions, stringResource(R.string.navigate), onNavigate)

@@ -3,13 +3,29 @@ package com.fleettrack.manager.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fleettrack.manager.core.AppContainer
+import com.fleettrack.manager.core.model.Attr
 import com.fleettrack.manager.core.model.GpsEvent
+import com.fleettrack.manager.core.model.NotificationRule
 import com.fleettrack.manager.core.model.SummaryItem
 import com.fleettrack.manager.core.model.User
 import com.fleettrack.manager.core.model.todayRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+/** Attribute holding the vehicle id on parking mode alert rules. */
+const val PARKING_KEY = "fleetParking"
+
+fun isParkingRule(rule: NotificationRule, deviceId: Long? = null): Boolean {
+    val value = Attr.string(rule.attributes, PARKING_KEY) ?: return false
+    return deviceId == null || value == deviceId.toString()
+}
+
+/** Vehicles that currently have parking mode on. */
+fun parkingVehicles(rules: List<NotificationRule>): Set<Long> =
+    rules.filter { isParkingRule(it) && Attr.bool(it.attributes, "disabled") != true }
+        .mapNotNull { Attr.string(it.attributes, PARKING_KEY)?.toLongOrNull() }
+        .toSet()
 
 /** Event types shown as alerts on the home dashboard. */
 val ALERT_EVENT_TYPES = listOf(
@@ -92,6 +108,54 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
                 .getOrNull()
                 ?.let { list -> _todayAlerts.value = list.sortedByDescending { it.eventTime } }
         }
+    }
+
+    /**
+     * Parking mode (anti-theft) for one vehicle: alert rules linked only to that
+     * vehicle, fired when it starts moving, the ignition turns on, or the device
+     * reports a movement, tow or vibration alarm. Turning it off deletes them.
+     */
+    suspend fun setParkingMode(deviceId: Long, enabled: Boolean) {
+        val existing = notifications.value.filter { isParkingRule(it, deviceId) }
+        if (enabled && existing.isEmpty()) {
+            val specs: List<Pair<String, Map<String, Any>>> = listOf(
+                "alertStartMoving" to mapOf("duration" to 0),
+                "ignitionOn" to emptyMap(),
+                "alarm" to mapOf("alarms" to "movement,tow,vibration,parking"),
+            )
+            specs.forEach { (type, extra) ->
+                val rule = api.post<NotificationRule>(
+                    "api/notifications",
+                    mapOf(
+                        "type" to type,
+                        "always" to false,
+                        "notificators" to "web",
+                        "description" to "Parking mode",
+                        "attributes" to extra + mapOf(PARKING_KEY to deviceId.toString(), "ignoreRepeatMinutes" to 5),
+                    ),
+                )
+                api.post<Unit>("api/permissions", mapOf("deviceId" to deviceId, "notificationId" to rule.id))
+            }
+        } else if (!enabled) {
+            existing.forEach { api.delete("api/notifications/${it.id}") }
+        }
+        reloadNotifications()
+    }
+
+    suspend fun reloadNotifications() {
+        runCatching { repository.refreshNotifications() }
+    }
+
+    private val _mapFocus = MutableStateFlow<Long?>(null)
+    /** Vehicle the live map should select and follow next time it is shown. */
+    val mapFocus: StateFlow<Long?> = _mapFocus
+
+    fun focusOnMap(deviceId: Long) {
+        _mapFocus.value = deviceId
+    }
+
+    fun consumeMapFocus() {
+        _mapFocus.value = null
     }
 
     suspend fun sendCommand(deviceId: Long, type: String) {

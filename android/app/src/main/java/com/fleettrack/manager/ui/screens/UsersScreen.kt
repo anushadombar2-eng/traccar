@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,17 +53,17 @@ fun UsersScreen(viewModel: AppViewModel) {
         users = runCatching { viewModel.api.get<List<User>>("api/users") }.getOrDefault(emptyList())
     }
 
-    FleetScreen(title = "Users", subtitle = "${users.size} accounts") { padding ->
+    FleetScreen(title = stringResource(R.string.more_users), subtitle = stringResource(R.string.users_count, users.size)) { padding ->
         Scaffold(
             floatingActionButton = {
                 FloatingActionButton(onClick = { showAdd = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add user")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_user))
                 }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { inner ->
             if (users.isEmpty()) {
-                EmptyState("No users", "Accounts will appear here.")
+                EmptyState(stringResource(R.string.no_users), stringResource(R.string.no_users_body))
             } else {
                 LazyColumn(
                     modifier = Modifier.padding(padding).padding(inner).fillMaxSize(),
@@ -74,7 +76,7 @@ fun UsersScreen(viewModel: AppViewModel) {
                                     Text(user.name.ifBlank { user.email }, fontWeight = FontWeight.SemiBold)
                                     Text(user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(
-                                        if (user.administrator) "Administrator" else "User",
+                                        if (user.administrator) stringResource(R.string.administrator) else stringResource(R.string.user),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
@@ -85,7 +87,7 @@ fun UsersScreen(viewModel: AppViewModel) {
                                         reload++
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -102,15 +104,15 @@ fun UsersScreen(viewModel: AppViewModel) {
         var admin by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text("Add user") },
+            title = { Text(stringResource(R.string.add_user)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(password, { password = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(email, { email = it }, label = { Text(stringResource(R.string.email)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.password)) }, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = admin, onCheckedChange = { admin = it })
-                        Text("Administrator")
+                        Text(stringResource(R.string.administrator))
                     }
                 }
             },
@@ -135,9 +137,9 @@ fun UsersScreen(viewModel: AppViewModel) {
                             reload++
                         }
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

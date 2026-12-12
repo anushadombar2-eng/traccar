@@ -4,25 +4,21 @@ FleetTrack is an original Android companion app for the Traccar fleet-management
 
 ## Features
 
-- Owner home dashboard (first tab): fleet counts by state (Running, Idle, Stopped, Offline) that filter the list, distance and alert totals for today, the latest alerts, and a card per vehicle with speed, today's distance, fuel, address and one-tap History, Fuel, Navigate and Call driver actions
-- Fuel screen: current fuel level, fuel graph for today, yesterday or the last 7 days, refills and sudden drops (possible theft) found from parked readings, fuel used and mileage. Needs a fuel sensor reporting the Traccar `fuel` (liters) or `fuelLevel` (percent) attribute
-- Vehicle detail: today's distance, top speed, engine-on time and fuel, Navigate to vehicle, Call driver, and Stop engine / Start engine with a confirmation (uses the `engineStop` and `engineResume` commands; the device must support them, and read-only users don't see these buttons)
-- Driver phone numbers (stored as the driver's `phone` attribute) power the Call driver button
-- Hindi translation (`res/values-hi`) for the bottom tabs, More menu, Home, Fuel and Vehicle detail screens. The app follows the phone's language. Other screens are still English
-- Persistent Traccar session with configurable server URL
-- Live map with vehicle markers, speed labels, connection status, map styles, and fit-all
-- Vehicle list with search and online/offline/moving filters
-- Vehicle detail with speed, ignition, battery, address, sensors, and last update
-- History playback with route, stops, events, speed controls, and period presets
-- Alert rules with enable/disable switches and live/historical event feeds
-- Reports: summary, trips, stops, overspeed, ignition, events, geofence, and route reports
-- CSV export through the Android share sheet and server-side scheduled report management
-- Send device commands and saved commands
-- Share vehicles with a link and QR code
-- Tasks, expenses, and chat backed by the server APIs added in this repository
-- Geofence, driver, maintenance, group, user, and server administration
-- Local notifications for live events while the app is running
-- Light, dark, and system themes
+- **Home**: vehicle counts by Running, Idle, Stopped and Offline (tap to filter), distance and alerts for today, document renewal reminders, latest alerts, and a card per vehicle with Live map, History, Fuel, Navigate and Call driver
+- **Live map**: full-screen map with search, state filter chips, markers coloured by state with heading arrows, a swipeable row of vehicle cards, and Follow mode that keeps a vehicle centred
+- **Vehicle detail**: today's distance, top speed, engine-on time and fuel; History, Fuel, Navigate, Share, Command, Call driver, Stop engine / Start engine (with confirmation); Parking mode switch
+- **Parking mode (anti-theft)**: per vehicle; alerts when the vehicle starts moving, the ignition turns on, or the device reports movement, tow or vibration
+- **History**: speed-coloured route (green under 40, amber 40–70, red over 70 km/h), start/end and numbered stop markers, playback at 1x/4x/10x, trip and stop timeline, alerts on the route, and a date picker
+- **Alerts**: alert feed grouped by day with filters (overspeed, ignition, trips, stops, geofence, alarms, fuel, offline) and simple on/off alert settings with editable limits (overspeed km/h, long stop, long idling, GPS offline minutes), plus power cut / tampering, SOS / accident, geofence and fuel theft alerts
+- **Geofences**: map of all zones with vehicles-inside counts; create or edit a circle zone by moving the map and choosing a radius; zones are linked to all vehicles
+- **Fuel**: current fuel level, fuel graph for today, yesterday or the last 7 days, refills and sudden drops (possible theft) found from parked readings, fuel used and mileage. Needs a fuel sensor reporting the Traccar `fuel` (liters) or `fuelLevel` (percent) attribute
+- **Documents**: insurance, PUC, fitness, permit, road tax and RC numbers and expiry dates per vehicle (stored as device attributes such as `docInsuranceExpiry`), with expired / expiring-in-30-days status
+- **Reports**: daily distance, summary, trips, stops, overspeed, ignition, fuel refills/drops, geofence, all alerts and route points, as cards for any period and any vehicles, with Excel (CSV) export; scheduled email reports
+- **Share live location**: link valid for 1 hour, 8 hours, 24 hours or 7 days, with QR code and WhatsApp
+- **Settings**: in-app language, theme, map style, units, notifications, server and sign out
+- **Languages**: English, Hindi, Kannada, Telugu, Tamil and Marathi on every screen and in phone notifications (`res/values-hi`, `values-kn`, `values-te`, `values-ta`, `values-mr`). Settings → Language switches inside the app
+- Tasks, expenses (₹), chat, drivers with phone numbers, maintenance, groups, users and server administration
+- Local notifications for live alerts while the app is running
 
 ## Default server
 
@@ -59,10 +55,13 @@ export FLEETTRACK_KEY_PASSWORD=...
 ./gradlew assembleRelease
 ```
 
-Without those environment variables, `assembleRelease` produces an unsigned APK. The prebuilt APKs for this workspace are in `dist/android/`:
+Without those environment variables, `assembleRelease` produces an unsigned APK.
 
-- `FleetTrack-1.0.0.apk` — signed release
-- `FleetTrack-debug.apk` — debug build
+## Download
+
+The latest signed release is published at http://54.169.50.254/download/FleetTrack.apk (also as `FleetTrack-2.0.0.apk`).
+
+Version 2.0.0 is signed with a new release key, so phones with 1.0.0 installed must uninstall it before installing 2.0.0. Later versions signed with the same key install as normal updates. Keep the release keystore and its password outside this repository.
 
 ## Notes
 

@@ -73,6 +73,9 @@ import com.fleettrack.manager.core.model.vehicleState
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material3.Switch
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.AlertDialog
@@ -91,6 +94,7 @@ fun VehicleDetailScreen(
     onHistory: (Long) -> Unit,
     onCommands: (Long) -> Unit,
     onFuel: (Long) -> Unit,
+    onShowOnMap: (Long) -> Unit,
 ) {
     val devices by viewModel.devices.collectAsState()
     val positions by viewModel.positions.collectAsState()
@@ -113,6 +117,9 @@ fun VehicleDetailScreen(
     val speedUnit = settings?.speedUnit ?: "kmh"
     val distanceUnit = settings?.distanceUnit ?: "km"
     val canControl = user?.readonly == false && user?.deviceReadonly == false
+    val rules by viewModel.notifications.collectAsState()
+    val parkingOn = deviceId in com.fleettrack.manager.ui.parkingVehicles(rules)
+    var parkingBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(deviceId) { if (today == null) viewModel.loadToday() }
 
@@ -130,12 +137,13 @@ fun VehicleDetailScreen(
     val offText = stringResource(R.string.off)
     val shareTitle = stringResource(R.string.share_vehicle)
 
-    val share = {
+    var shareHoursDialog by remember { mutableStateOf(false) }
+    val createShare: (Long) -> Unit = { hours ->
         sharing = true
         shareError = null
         scope.launch {
             runCatching {
-                val expiration = Instant.now().plusSeconds(7 * 86400).toString()
+                val expiration = Instant.now().plusSeconds(hours * 3600).toString()
                 val token = viewModel.api.postForm<ShareToken>(
                     "api/share/device",
                     mapOf("deviceId" to deviceId.toString(), "expiration" to expiration),
@@ -146,12 +154,18 @@ fun VehicleDetailScreen(
             sharing = false
         }
     }
+    val share = { shareHoursDialog = true }
 
     FleetScreen(
         title = device.name,
         subtitle = device.uniqueId,
         navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+        },
+        actions = {
+            IconButton(onClick = { onShowOnMap(deviceId) }) {
+                Icon(Icons.Default.Map, contentDescription = stringResource(R.string.tab_map))
+            }
         },
     ) { padding ->
         Column(
@@ -212,6 +226,36 @@ fun VehicleDetailScreen(
                         } else {
                             Spacer(Modifier.weight(2f))
                         }
+                    }
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.LocalParking, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.size(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.parking_mode), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(if (parkingOn) R.string.parking_on_body else R.string.parking_off_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (parkingBusy) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    } else {
+                        Switch(
+                            checked = parkingOn,
+                            enabled = canControl,
+                            onCheckedChange = { on ->
+                                parkingBusy = true
+                                scope.launch {
+                                    runCatching { viewModel.setParkingMode(deviceId, on) }
+                                        .onFailure { engineMessage = context.getString(R.string.command_failed, it.message ?: "") }
+                                    parkingBusy = false
+                                }
+                            },
+                        )
                     }
                 }
             }
@@ -284,6 +328,25 @@ fun VehicleDetailScreen(
         )
     }
 
+    if (shareHoursDialog) {
+        AlertDialog(
+            onDismissRequest = { shareHoursDialog = false },
+            title = { Text(stringResource(R.string.share_live_location)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.share_how_long), style = MaterialTheme.typography.bodySmall)
+                    listOf(1L to R.string.share_1h, 8L to R.string.share_8h, 24L to R.string.share_24h, 168L to R.string.share_7d).forEach { (hours, label) ->
+                        TextButton(onClick = { shareHoursDialog = false; createShare(hours) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(label))
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { shareHoursDialog = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     if (sharing) {
         Dialog(onDismissRequest = {}) {
             Card { Text(stringResource(R.string.creating_share_link), modifier = Modifier.padding(24.dp)) }
@@ -298,20 +361,36 @@ fun VehicleDetailScreen(
                     Spacer(Modifier.height(12.dp))
                     Image(
                         bitmap = qrBitmap(shareLink!!).asImageBitmap(),
-                        contentDescription = "Share QR code",
+                        contentDescription = stringResource(R.string.share_vehicle),
                         modifier = Modifier.size(220.dp),
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(shareLink!!, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            val message = context.getString(R.string.share_message, device.name, shareLink!!)
+                            val whatsapp = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                setPackage("com.whatsapp")
+                                putExtra(Intent.EXTRA_TEXT, message)
+                            }
+                            runCatching { context.startActivity(whatsapp) }.onFailure {
+                                context.startActivity(
+                                    Intent.createChooser(
+                                        Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) },
+                                        shareTitle,
+                                    ),
+                                )
+                            }
+                        }) { Text("WhatsApp") }
                         OutlinedButton(onClick = { clipboard.setText(AnnotatedString(shareLink!!)) }) {
                             Text(stringResource(R.string.copy))
                         }
                         Button(onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareLink)
+                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_message, device.name, shareLink!!))
                             }
                             context.startActivity(Intent.createChooser(intent, shareTitle))
                         }) { Text(stringResource(R.string.share)) }

@@ -30,6 +30,7 @@ import com.fleettrack.manager.ui.components.LoadingBox
 import com.fleettrack.manager.ui.screens.AlertsScreen
 import com.fleettrack.manager.ui.screens.ChatScreen
 import com.fleettrack.manager.ui.screens.CommandsScreen
+import com.fleettrack.manager.ui.screens.DocumentsScreen
 import com.fleettrack.manager.ui.screens.DriversScreen
 import com.fleettrack.manager.ui.screens.ExpensesScreen
 import com.fleettrack.manager.ui.screens.FuelScreen
@@ -86,6 +87,13 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val showTabs = tabs.any { it.route == route }
+    val showOnMap: (Long) -> Unit = { id ->
+        viewModel.focusOnMap(id)
+        navController.navigate("map") {
+            popUpTo("home") { saveState = true }
+            launchSingleTop = true
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -117,6 +125,8 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onVehicleClick = { navController.navigate("vehicle/$it") },
                         onHistory = { navController.navigate("history/$it") },
                         onFuel = { navController.navigate("fuel/$it") },
+                        onShowOnMap = { showOnMap(it) },
+                        onDocuments = { navController.navigate("documents") },
                         onAlerts = {
                             navController.navigate("alerts") {
                                 popUpTo("home") { saveState = true }
@@ -130,6 +140,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                     MapScreen(
                         viewModel = viewModel,
                         onVehicleClick = { navController.navigate("vehicle/$it") },
+                        onHistory = { navController.navigate("history/$it") },
                     )
                 }
                 composable("vehicles") {
@@ -138,7 +149,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onVehicleClick = { navController.navigate("vehicle/$it") },
                     )
                 }
-                composable("alerts") { AlertsScreen(viewModel) }
+                composable("alerts") { AlertsScreen(viewModel, onVehicleClick = { navController.navigate("vehicle/$it") }) }
                 composable("reports") { ReportsScreen(viewModel) }
                 composable("more") {
                     MoreScreen(
@@ -157,6 +168,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onHistory = { navController.navigate("history/$it") },
                         onCommands = { navController.navigate("commands/$it") },
                         onFuel = { navController.navigate("fuel/$it") },
+                        onShowOnMap = { showOnMap(it) },
                     )
                 }
                 composable(
@@ -190,6 +202,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onBack = { navController.popBackStack() },
                     )
                 }
+                composable("documents") { DocumentsScreen(viewModel) }
                 composable("tasks") { TasksScreen(viewModel) }
                 composable("expenses") { ExpensesScreen(viewModel) }
                 composable("chat") { ChatScreen(viewModel) }
@@ -199,7 +212,8 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                 composable("groups") { GroupsScreen(viewModel) }
                 composable("users") { UsersScreen(viewModel) }
                 composable("server") { ServerScreen(viewModel) }
-                composable("settings") { SettingsScreen(viewModel) }
+                composable("settings") { SettingsScreen(viewModel, onAlertSettings = { navController.navigate("alert-settings") }) }
+                composable("alert-settings") { AlertsScreen(viewModel, onVehicleClick = { navController.navigate("vehicle/$it") }, initialTab = 1) }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.components
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,9 +106,10 @@ fun StatusChip(status: String, moving: Boolean = false) {
         else -> FleetAmber
     }
     val label = when {
-        status != "online" -> status.replaceFirstChar { it.uppercase() }
-        moving -> "Moving"
-        else -> "Idle"
+        status == "offline" -> stringResource(R.string.state_offline)
+        status != "online" -> stringResource(R.string.ev_unknown)
+        moving -> stringResource(R.string.state_running)
+        else -> stringResource(R.string.state_idle)
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +161,7 @@ fun VehicleCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (position != null) speedText(position.speed, speedUnit) else "No position",
+                        if (position != null) speedText(position.speed, speedUnit) else stringResource(R.string.state_no_gps),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -172,7 +175,7 @@ fun VehicleCard(
                 val battery = Attr.double(position?.attributes ?: emptyMap(), "batteryLevel")
                 if (ignition != null) {
                     Text(
-                        if (ignition) "Ignition on" else "Ignition off",
+                        if (ignition) stringResource(R.string.ev_ignition_on) else stringResource(R.string.ev_ignition_off),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.width(8.dp))
