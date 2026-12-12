@@ -30,6 +30,7 @@ import com.fleettrack.manager.ui.components.LoadingBox
 import com.fleettrack.manager.ui.screens.AlertsScreen
 import com.fleettrack.manager.ui.screens.ChatScreen
 import com.fleettrack.manager.ui.screens.CommandsScreen
+import com.fleettrack.manager.ui.screens.DocumentsScreen
 import com.fleettrack.manager.ui.screens.DriversScreen
 import com.fleettrack.manager.ui.screens.ExpensesScreen
 import com.fleettrack.manager.ui.screens.FuelScreen
@@ -125,6 +126,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onHistory = { navController.navigate("history/$it") },
                         onFuel = { navController.navigate("fuel/$it") },
                         onShowOnMap = { showOnMap(it) },
+                        onDocuments = { navController.navigate("documents") },
                         onAlerts = {
                             navController.navigate("alerts") {
                                 popUpTo("home") { saveState = true }
@@ -200,6 +202,7 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                         onBack = { navController.popBackStack() },
                     )
                 }
+                composable("documents") { DocumentsScreen(viewModel) }
                 composable("tasks") { TasksScreen(viewModel) }
                 composable("expenses") { ExpensesScreen(viewModel) }
                 composable("chat") { ChatScreen(viewModel) }

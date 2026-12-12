@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalGasStation
@@ -64,6 +65,7 @@ import com.fleettrack.manager.core.model.fuelText
 import com.fleettrack.manager.core.model.speedText
 import com.fleettrack.manager.core.model.vehicleState
 import com.fleettrack.manager.ui.AppViewModel
+import com.fleettrack.manager.ui.screens.documentAlerts
 import com.fleettrack.manager.ui.components.EmptyState
 import com.fleettrack.manager.ui.components.MiniStat
 import com.fleettrack.manager.ui.components.QuickAction
@@ -93,6 +95,7 @@ fun HomeScreen(
     onHistory: (Long) -> Unit,
     onFuel: (Long) -> Unit,
     onShowOnMap: (Long) -> Unit,
+    onDocuments: () -> Unit,
     onAlerts: () -> Unit,
 ) {
     val devices by viewModel.devices.collectAsState()
@@ -174,6 +177,39 @@ fun HomeScreen(
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
+        }
+        val expiring = documentAlerts(devices.values)
+        if (expiring.isNotEmpty() && filter == null && keyword.isBlank()) {
+            item {
+                val (firstDevice, firstDocument, firstDate) = expiring.first()
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onDocuments),
+                    colors = CardDefaults.cardColors(containerColor = FleetRed.copy(alpha = 0.08f)),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Description, contentDescription = null, tint = FleetRed)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.doc_banner_title, expiring.size),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.doc_banner_body,
+                                    stringResource(firstDocument.label),
+                                    firstDevice.name,
+                                    firstDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM")),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = onDocuments) { Text(stringResource(R.string.see_all)) }
+                    }
+                }
+            }
         }
         if (todayAlerts.isNotEmpty() && filter == null && keyword.isBlank()) {
             item {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Chat
@@ -43,6 +44,7 @@ private data class MoreItem(val route: String, @StringRes val title: Int, @Strin
 private val items = listOf(
     MoreItem("vehicles", R.string.more_vehicles, R.string.more_vehicles_sub, Icons.Default.DirectionsCar),
     MoreItem("fuel", R.string.fuel, R.string.more_fuel_sub, Icons.Default.LocalGasStation),
+    MoreItem("documents", R.string.documents, R.string.documents_subtitle, Icons.Default.Description),
     MoreItem("tasks", R.string.more_tasks, R.string.more_tasks_sub, Icons.Default.TaskAlt),
     MoreItem("expenses", R.string.more_expenses, R.string.more_expenses_sub, Icons.Default.ReceiptLong),
     MoreItem("chat", R.string.more_chat, R.string.more_chat_sub, Icons.Default.Chat),
