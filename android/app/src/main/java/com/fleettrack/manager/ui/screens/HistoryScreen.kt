@@ -1,5 +1,6 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.ui.components.eventName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -425,7 +426,7 @@ fun HistoryScreen(viewModel: AppViewModel, deviceId: Long, onBack: () -> Unit) {
                             TimelineRow(
                                 icon = Icons.Default.NotificationsActive,
                                 color = if (event.type in setOf("deviceFuelIncrease", "ignitionOn")) FleetGreen else FleetRed,
-                                title = formatEventType(event.type),
+                                title = eventName(event.type),
                                 subtitle = formatTime(event.eventTime, "d MMM, HH:mm"),
                                 detail = null,
                                 onClick = { seekTo(event.eventTime) },

@@ -1,5 +1,6 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.ui.components.eventName
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
@@ -592,7 +593,7 @@ private suspend fun buildReport(
                 } else ""
                 linkedMapOf(
                     s(R.string.col_vehicle) to "${name(event.deviceId)} · ${formatTime(event.eventTime, "d MMM, HH:mm")}",
-                    s(R.string.col_event) to formatEventType(event.type),
+                    s(R.string.col_event) to eventName(context, event.type),
                     s(R.string.speed) to (speed ?: ""),
                     s(R.string.fuel) to fuel,
                     s(R.string.cat_geofence) to (geofenceNames[event.geofenceId] ?: ""),

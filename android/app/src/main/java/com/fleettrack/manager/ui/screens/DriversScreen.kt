@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,17 +48,17 @@ fun DriversScreen(viewModel: AppViewModel) {
     var showAdd by remember { mutableStateOf(false) }
     val list = drivers.values.sortedBy { it.name }
 
-    FleetScreen(title = "Drivers", subtitle = "${list.size} drivers") { padding ->
+    FleetScreen(title = stringResource(R.string.more_drivers), subtitle = stringResource(R.string.drivers_count, list.size)) { padding ->
         Scaffold(
             floatingActionButton = {
                 FloatingActionButton(onClick = { showAdd = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add driver")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_driver))
                 }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { inner ->
             if (list.isEmpty()) {
-                EmptyState("No drivers", "Add drivers to assign them to vehicles.")
+                EmptyState(stringResource(R.string.no_drivers), stringResource(R.string.no_drivers_body))
             } else {
                 LazyColumn(
                     modifier = Modifier.padding(padding).padding(inner).fillMaxSize(),
@@ -80,7 +82,7 @@ fun DriversScreen(viewModel: AppViewModel) {
                                         viewModel.refresh()
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -96,15 +98,15 @@ fun DriversScreen(viewModel: AppViewModel) {
         var phone by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text("Add driver") },
+            title = { Text(stringResource(R.string.add_driver)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(uniqueId, { uniqueId = it }, label = { Text("Identifier") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(uniqueId, { uniqueId = it }, label = { Text(stringResource(R.string.driver_identifier)) }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(
                         phone,
                         { phone = it.filter { c -> c.isDigit() || c == '+' } },
-                        label = { Text("Phone (optional)") },
+                        label = { Text(stringResource(R.string.phone_optional)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
                         ),
@@ -131,9 +133,9 @@ fun DriversScreen(viewModel: AppViewModel) {
                             viewModel.refresh()
                         }
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,11 +110,11 @@ fun ChatScreen(viewModel: AppViewModel) {
     }
 
     FleetScreen(
-        title = "Chat",
-        subtitle = "Device messages",
+        title = stringResource(R.string.more_chat),
+        subtitle = stringResource(R.string.more_chat_sub),
         actions = {
             IconButton(onClick = { reload++ }) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
             }
         },
     ) { padding ->
@@ -123,10 +125,10 @@ fun ChatScreen(viewModel: AppViewModel) {
                 modifier = Modifier.padding(16.dp),
             ) {
                 OutlinedTextField(
-                    value = devices[deviceId]?.name ?: "Select vehicle",
+                    value = devices[deviceId]?.name ?: stringResource(R.string.select_vehicle),
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Vehicle") },
+                    label = { Text(stringResource(R.string.vehicle)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(deviceMenu) },
                     modifier = Modifier.menuAnchor().fillMaxWidth(),
                 )
@@ -172,7 +174,7 @@ fun ChatScreen(viewModel: AppViewModel) {
                 OutlinedTextField(
                     value = message,
                     onValueChange = { message = it },
-                    placeholder = { Text("Type a message") },
+                    placeholder = { Text(stringResource(R.string.type_message)) },
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(
@@ -204,7 +206,7 @@ fun ChatScreen(viewModel: AppViewModel) {
                         }
                     },
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = "Send")
+                    Icon(Icons.Default.Send, contentDescription = stringResource(R.string.send))
                 }
             }
         }

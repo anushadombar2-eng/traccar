@@ -19,14 +19,17 @@ class NotificationHelper(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Fleet events",
+                localized().getString(com.fleettrack.manager.R.string.channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "Device events and alerts" }
+            ).apply { description = localized().getString(com.fleettrack.manager.R.string.channel_description) }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
 
-    fun notify(events: List<GpsEvent>) {
+    // Notifications use the in-app language, not only the phone language.
+    private fun localized() = com.fleettrack.manager.core.settings.AppLocale.wrap(context)
+
+    fun notify(events: List<GpsEvent>, vehicleName: (Long) -> String? = { null }) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -37,8 +40,8 @@ class NotificationHelper(private val context: Context) {
         events.take(5).forEach { event ->
             val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(android.R.drawable.ic_dialog_map)
-                .setContentTitle(formatEventType(event.type))
-                .setContentText("Device ${event.deviceId}")
+                .setContentTitle(com.fleettrack.manager.ui.components.eventName(localized(), event.type))
+                .setContentText(vehicleName(event.deviceId) ?: localized().getString(com.fleettrack.manager.R.string.vehicle_n, event.deviceId.toInt()))
                 .setAutoCancel(true)
                 .build()
             manager.notify(event.id.toInt(), notification)

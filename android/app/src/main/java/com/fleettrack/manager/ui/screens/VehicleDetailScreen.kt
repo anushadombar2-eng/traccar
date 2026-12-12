@@ -361,7 +361,7 @@ fun VehicleDetailScreen(
                     Spacer(Modifier.height(12.dp))
                     Image(
                         bitmap = qrBitmap(shareLink!!).asImageBitmap(),
-                        contentDescription = "Share QR code",
+                        contentDescription = stringResource(R.string.share_vehicle),
                         modifier = Modifier.size(220.dp),
                     )
                     Spacer(Modifier.height(12.dp))

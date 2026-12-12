@@ -1,5 +1,6 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.ui.components.eventName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -337,7 +338,7 @@ private fun RecentAlerts(
                     StatusDot(if (event.type == "deviceFuelIncrease") FleetGreen else FleetRed, 8)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(formatEventType(event.type), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(eventName(event.type), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             devices[event.deviceId]?.name ?: stringResource(R.string.vehicle_n, event.deviceId.toInt()),
                             style = MaterialTheme.typography.bodySmall,

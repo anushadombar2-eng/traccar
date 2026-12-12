@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,17 +48,17 @@ fun GroupsScreen(viewModel: AppViewModel) {
     var showAdd by remember { mutableStateOf(false) }
     val list = groups.values.sortedBy { it.name }
 
-    FleetScreen(title = "Groups", subtitle = "${list.size} groups") { padding ->
+    FleetScreen(title = stringResource(R.string.more_groups), subtitle = stringResource(R.string.groups_count, list.size)) { padding ->
         Scaffold(
             floatingActionButton = {
                 FloatingActionButton(onClick = { showAdd = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add group")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_group))
                 }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { inner ->
             if (list.isEmpty()) {
-                EmptyState("No groups", "Create groups to organize vehicles.")
+                EmptyState(stringResource(R.string.no_groups), stringResource(R.string.no_groups_body))
             } else {
                 LazyColumn(
                     modifier = Modifier.padding(padding).padding(inner).fillMaxSize(),
@@ -72,7 +74,7 @@ fun GroupsScreen(viewModel: AppViewModel) {
                                         viewModel.refresh()
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -86,9 +88,9 @@ fun GroupsScreen(viewModel: AppViewModel) {
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text("Add group") },
+            title = { Text(stringResource(R.string.add_group)) },
             text = {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, modifier = Modifier.fillMaxWidth())
             },
             confirmButton = {
                 TextButton(
@@ -105,9 +107,9 @@ fun GroupsScreen(viewModel: AppViewModel) {
                             viewModel.refresh()
                         }
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

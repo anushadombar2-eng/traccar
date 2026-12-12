@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,13 +55,13 @@ fun VehiclesScreen(viewModel: AppViewModel, onVehicleClick: (Long) -> Unit) {
         }
         .sortedWith(compareBy({ it.status != "online" }, { it.name.lowercase() }))
 
-    FleetScreen(title = "Vehicles", subtitle = "${devices.size} objects") { padding ->
+    FleetScreen(title = stringResource(R.string.more_vehicles), subtitle = stringResource(R.string.vehicles_selected, devices.size)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             OutlinedTextField(
                 value = keyword,
                 onValueChange = { keyword = it },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                placeholder = { Text("Search vehicles") },
+                placeholder = { Text(stringResource(R.string.search_vehicle)) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -71,16 +73,16 @@ fun VehiclesScreen(viewModel: AppViewModel, onVehicleClick: (Long) -> Unit) {
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf("all" to "All", "online" to "Online", "offline" to "Offline", "moving" to "Moving").forEach { (key, label) ->
+                listOf("all" to R.string.all, "online" to R.string.ev_online, "offline" to R.string.state_offline, "moving" to R.string.state_running).forEach { (key, label) ->
                     FilterChip(
                         selected = filter == key,
                         onClick = { filter = key },
-                        label = { Text(label) },
+                        label = { Text(stringResource(label)) },
                     )
                 }
             }
             if (filtered.isEmpty()) {
-                EmptyState("No vehicles", "No objects match the current filter.")
+                EmptyState(stringResource(R.string.no_vehicles), stringResource(R.string.no_vehicles_body))
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),

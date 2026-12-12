@@ -1,5 +1,6 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.ui.components.eventName
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -342,7 +343,7 @@ private fun EventRow(event: GpsEvent, vehicle: String, detail: String?, onClick:
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(formatEventType(event.type), fontWeight = FontWeight.SemiBold)
+                Text(eventName(event.type), fontWeight = FontWeight.SemiBold)
                 Text(
                     listOfNotNull(vehicle, detail).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -497,9 +498,9 @@ private fun AlertSettings(viewModel: AppViewModel) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(rule.description.ifBlank { formatEventType(rule.type) }, fontWeight = FontWeight.SemiBold)
+                            Text(rule.description.ifBlank { eventName(rule.type) }, fontWeight = FontWeight.SemiBold)
                             Text(
-                                formatEventType(rule.type),
+                                eventName(rule.type),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

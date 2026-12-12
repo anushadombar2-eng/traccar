@@ -1,5 +1,7 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,17 +54,17 @@ fun MaintenanceScreen(viewModel: AppViewModel) {
     val scope = rememberCoroutineScope()
     var showAdd by remember { mutableStateOf(false) }
 
-    FleetScreen(title = "Maintenance", subtitle = "${items.size} service schedules") { padding ->
+    FleetScreen(title = stringResource(R.string.more_maintenance), subtitle = stringResource(R.string.maintenance_count, items.size)) { padding ->
         Scaffold(
             floatingActionButton = {
                 FloatingActionButton(onClick = { showAdd = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add maintenance")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_maintenance))
                 }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { inner ->
             if (items.isEmpty()) {
-                EmptyState("No maintenance", "Create service schedules for your fleet.")
+                EmptyState(stringResource(R.string.no_maintenance), stringResource(R.string.no_maintenance_body))
             } else {
                 LazyColumn(
                     modifier = Modifier.padding(padding).padding(inner).fillMaxSize(),
@@ -74,7 +76,7 @@ fun MaintenanceScreen(viewModel: AppViewModel) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.name, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        "${item.type} · every ${item.period.toInt()}",
+                                        stringResource(R.string.maintenance_every, maintenanceTypeName(item.type), item.period.toInt()),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -85,7 +87,7 @@ fun MaintenanceScreen(viewModel: AppViewModel) {
                                         viewModel.refresh()
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -102,26 +104,26 @@ fun MaintenanceScreen(viewModel: AppViewModel) {
         var typeMenu by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text("Add maintenance") },
+            title = { Text(stringResource(R.string.add_maintenance)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, modifier = Modifier.fillMaxWidth())
                     ExposedDropdownMenuBox(expanded = typeMenu, onExpandedChange = { typeMenu = it }) {
                         OutlinedTextField(
-                            value = type,
+                            value = maintenanceTypeName(type),
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Type") },
+                            label = { Text(stringResource(R.string.type)) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeMenu) },
                             modifier = Modifier.menuAnchor().fillMaxWidth(),
                         )
                         ExposedDropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                             listOf("totalDistance", "hours", "date").forEach { option ->
-                                DropdownMenuItem(text = { Text(option) }, onClick = { type = option; typeMenu = false })
+                                DropdownMenuItem(text = { Text(maintenanceTypeName(option)) }, onClick = { type = option; typeMenu = false })
                             }
                         }
                     }
-                    OutlinedTextField(period, { period = it }, label = { Text("Interval") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(period, { period = it }, label = { Text(stringResource(R.string.interval)) }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -151,9 +153,16 @@ fun MaintenanceScreen(viewModel: AppViewModel) {
                             viewModel.refresh()
                         }
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+@Composable
+private fun maintenanceTypeName(type: String): String = when (type) {
+    "totalDistance" -> stringResource(R.string.maint_distance)
+    "hours" -> stringResource(R.string.maint_hours)
+    "date" -> stringResource(R.string.maint_date)
+    else -> type
 }

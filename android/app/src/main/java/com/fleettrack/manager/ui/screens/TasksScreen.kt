@@ -1,5 +1,9 @@
 package com.fleettrack.manager.ui.screens
 
+import com.fleettrack.manager.ui.components.taskStatusName
+import androidx.compose.ui.platform.LocalContext
+import com.fleettrack.manager.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,17 +63,17 @@ fun TasksScreen(viewModel: AppViewModel) {
         tasks = runCatching { viewModel.api.get<List<Task>>("api/tasks") }.getOrDefault(emptyList())
     }
 
-    FleetScreen(title = "Tasks", subtitle = "Fleet work and reminders") { padding ->
+    FleetScreen(title = stringResource(R.string.more_tasks), subtitle = stringResource(R.string.more_tasks_sub)) { padding ->
         Scaffold(
             floatingActionButton = {
                 FloatingActionButton(onClick = { editing = null; showDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add task")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_task))
                 }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { inner ->
             if (tasks.isEmpty()) {
-                EmptyState("No tasks", "Create a task for a vehicle or driver.")
+                EmptyState(stringResource(R.string.no_tasks), stringResource(R.string.no_tasks_body))
             } else {
                 LazyColumn(
                     modifier = Modifier.padding(padding).padding(inner).fillMaxSize(),
@@ -82,19 +86,19 @@ fun TasksScreen(viewModel: AppViewModel) {
                                 Column(Modifier.weight(1f)) {
                                     Text(task.title, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        "${devices[task.deviceId]?.name ?: "No vehicle"} · ${task.status}",
+                                        "${devices[task.deviceId]?.name ?: stringResource(R.string.no_vehicle)} · ${taskStatusName(LocalContext.current, task.status)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     if (task.dueDate != null) {
                                         Text(
-                                            "Due ${formatTime(task.dueDate, "MMM d")}",
+                                            stringResource(R.string.due_date, formatTime(task.dueDate, "d MMM")),
                                             style = MaterialTheme.typography.bodySmall,
                                         )
                                     }
                                 }
                                 IconButton(onClick = { editing = task; showDialog = true }) {
-                                    Icon(Icons.Default.Add, contentDescription = "Edit")
+                                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.edit))
                                 }
                                 IconButton(onClick = {
                                     scope.launch {
@@ -102,7 +106,7 @@ fun TasksScreen(viewModel: AppViewModel) {
                                         reload++
                                     }
                                 }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -159,42 +163,42 @@ private fun TaskDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (task == null) "Add task" else "Edit task") },
+        title = { Text(if (task == null) stringResource(R.string.add_task) else stringResource(R.string.edit_task)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Task") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.task)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = dueDate,
                     onValueChange = { dueDate = it },
-                    label = { Text("Due date (YYYY-MM-DD)") },
+                    label = { Text(stringResource(R.string.due_date_format)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ExposedDropdownMenuBox(expanded = statusMenu, onExpandedChange = { statusMenu = it }) {
                     OutlinedTextField(
-                        value = status,
+                        value = taskStatusName(LocalContext.current, status),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Status") },
+                        label = { Text(stringResource(R.string.status)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(statusMenu) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                     )
                     ExposedDropdownMenu(expanded = statusMenu, onDismissRequest = { statusMenu = false }) {
                         listOf("Pending", "In progress", "Completed").forEach { option ->
-                            DropdownMenuItem(text = { Text(option) }, onClick = { status = option; statusMenu = false })
+                            DropdownMenuItem(text = { Text(taskStatusName(LocalContext.current, option)) }, onClick = { status = option; statusMenu = false })
                         }
                     }
                 }
                 ExposedDropdownMenuBox(expanded = deviceMenu, onExpandedChange = { deviceMenu = it }) {
                     OutlinedTextField(
-                        value = devices.firstOrNull { it.id == deviceId }?.name ?: "No vehicle",
+                        value = devices.firstOrNull { it.id == deviceId }?.name ?: stringResource(R.string.no_vehicle),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Vehicle") },
+                        label = { Text(stringResource(R.string.vehicle)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(deviceMenu) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                     )
                     ExposedDropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
-                        DropdownMenuItem(text = { Text("No vehicle") }, onClick = { deviceId = 0; deviceMenu = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.no_vehicle)) }, onClick = { deviceId = 0; deviceMenu = false })
                         devices.forEach { device ->
                             DropdownMenuItem(
                                 text = { Text(device.name) },
@@ -206,7 +210,7 @@ private fun TaskDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Notes") },
+                    label = { Text(stringResource(R.string.notes)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -218,8 +222,8 @@ private fun TaskDialog(
                     val iso = dueDate.takeIf { it.isNotBlank() }?.let { "${it}T00:00:00Z" }
                     onSave(title, deviceId, status, iso, description)
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
