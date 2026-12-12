@@ -49,14 +49,14 @@ import com.fleettrack.manager.ui.screens.UsersScreen
 import com.fleettrack.manager.ui.screens.VehicleDetailScreen
 import com.fleettrack.manager.ui.screens.VehiclesScreen
 
-private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class Tab(val route: String, @androidx.annotation.StringRes val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 private val tabs = listOf(
-    Tab("home", "Home", Icons.Default.Home),
-    Tab("map", "Live map", Icons.Default.Map),
-    Tab("alerts", "Alerts", Icons.Default.NotificationsActive),
-    Tab("reports", "Reports", Icons.Default.Assessment),
-    Tab("more", "More", Icons.Default.MoreHoriz),
+    Tab("home", com.fleettrack.manager.R.string.tab_home, Icons.Default.Home),
+    Tab("map", com.fleettrack.manager.R.string.tab_map, Icons.Default.Map),
+    Tab("alerts", com.fleettrack.manager.R.string.tab_alerts, Icons.Default.NotificationsActive),
+    Tab("reports", com.fleettrack.manager.R.string.tab_reports, Icons.Default.Assessment),
+    Tab("more", com.fleettrack.manager.R.string.tab_more, Icons.Default.MoreHoriz),
 )
 
 @Composable
@@ -101,8 +101,8 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
+                            icon = { Icon(tab.icon, contentDescription = androidx.compose.ui.res.stringResource(tab.label)) },
+                            label = { Text(androidx.compose.ui.res.stringResource(tab.label)) },
                         )
                     }
                 }

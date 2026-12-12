@@ -66,7 +66,9 @@ import com.fleettrack.manager.core.model.distanceText
 import com.fleettrack.manager.core.model.formatDuration
 import com.fleettrack.manager.core.model.fuelReading
 import com.fleettrack.manager.core.model.fuelText
-import com.fleettrack.manager.core.model.sinceText
+import com.fleettrack.manager.ui.components.sinceText
+import androidx.compose.ui.res.stringResource
+import com.fleettrack.manager.R
 import com.fleettrack.manager.core.model.vehicleState
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
@@ -115,15 +117,18 @@ fun VehicleDetailScreen(
     LaunchedEffect(deviceId) { if (today == null) viewModel.loadToday() }
 
     if (device == null) {
-        FleetScreen(title = "Vehicle", navigationIcon = {
+        FleetScreen(title = stringResource(R.string.vehicle), navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
         }) { padding ->
-            Text("Vehicle not found", modifier = Modifier.padding(padding).padding(24.dp))
+            Text(stringResource(R.string.vehicle_not_found), modifier = Modifier.padding(padding).padding(24.dp))
         }
         return
     }
 
     val phone = driverPhone(device, position, drivers)
+    val onText = stringResource(R.string.on)
+    val offText = stringResource(R.string.off)
+    val shareTitle = stringResource(R.string.share_vehicle)
 
     val share = {
         sharing = true
@@ -162,48 +167,48 @@ fun VehicleDetailScreen(
                 StateBadge(state)
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    "Updated ${sinceText(device.lastUpdate ?: position?.fixTime)}",
+                    stringResource(R.string.updated_since, sinceText(device.lastUpdate ?: position?.fixTime)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Speed", position?.let { speedText(it.speed, speedUnit) } ?: "—", Modifier.weight(1f))
-                StatCard("Battery", Attr.double(position?.attributes ?: emptyMap(), "batteryLevel")?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(1f))
-                StatCard("Ignition", Attr.bool(position?.attributes ?: emptyMap(), "ignition")?.let { if (it) "On" else "Off" } ?: "—", Modifier.weight(1f))
+                StatCard(stringResource(R.string.speed), position?.let { speedText(it.speed, speedUnit) } ?: "—", Modifier.weight(1f))
+                StatCard(stringResource(R.string.battery), Attr.double(position?.attributes ?: emptyMap(), "batteryLevel")?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(1f))
+                StatCard(stringResource(R.string.ignition), Attr.bool(position?.attributes ?: emptyMap(), "ignition")?.let { if (it) onText else offText } ?: "—", Modifier.weight(1f))
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Today", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.today), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        MiniStat("Distance", today?.let { distanceText(it.distance, distanceUnit) } ?: "—", Modifier.weight(1f))
-                        MiniStat("Top speed", today?.let { speedText(it.maxSpeed, speedUnit) } ?: "—", Modifier.weight(1f))
-                        MiniStat("Engine on", today?.let { formatDuration(it.engineHours) } ?: "—", Modifier.weight(1f))
-                        MiniStat("Fuel", fuelText(fuelReading(position)), Modifier.weight(1f))
+                        MiniStat(stringResource(R.string.distance), today?.let { distanceText(it.distance, distanceUnit) } ?: "—", Modifier.weight(1f))
+                        MiniStat(stringResource(R.string.top_speed), today?.let { speedText(it.maxSpeed, speedUnit) } ?: "—", Modifier.weight(1f))
+                        MiniStat(stringResource(R.string.engine_on), today?.let { formatDuration(it.engineHours) } ?: "—", Modifier.weight(1f))
+                        MiniStat(stringResource(R.string.fuel), fuelText(fuelReading(position)), Modifier.weight(1f))
                     }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                        QuickAction(Icons.Default.History, "History", { onHistory(deviceId) }, modifier = Modifier.weight(1f))
-                        QuickAction(Icons.Default.LocalGasStation, "Fuel", { onFuel(deviceId) }, modifier = Modifier.weight(1f))
-                        QuickAction(Icons.Default.Directions, "Navigate", {
+                        QuickAction(Icons.Default.History, stringResource(R.string.history), { onHistory(deviceId) }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.LocalGasStation, stringResource(R.string.fuel), { onFuel(deviceId) }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.Directions, stringResource(R.string.navigate), {
                             if (position != null) navigateTo(context, position.latitude, position.longitude, device.name)
                         }, modifier = Modifier.weight(1f))
-                        QuickAction(Icons.Default.Share, "Share", { share() }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.Share, stringResource(R.string.share), { share() }, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-                        QuickAction(Icons.Default.Send, "Command", { onCommands(deviceId) }, modifier = Modifier.weight(1f))
+                        QuickAction(Icons.Default.Send, stringResource(R.string.command), { onCommands(deviceId) }, modifier = Modifier.weight(1f))
                         if (phone != null) {
-                            QuickAction(Icons.Default.Call, "Call driver", { dial(context, phone) }, color = FleetGreen, modifier = Modifier.weight(1f))
+                            QuickAction(Icons.Default.Call, stringResource(R.string.call_driver), { dial(context, phone) }, color = FleetGreen, modifier = Modifier.weight(1f))
                         } else {
                             Spacer(Modifier.weight(1f))
                         }
                         if (canControl) {
-                            QuickAction(Icons.Default.Lock, "Stop engine", { engineAction = "engineStop" }, color = FleetRed, modifier = Modifier.weight(1f))
-                            QuickAction(Icons.Default.LockOpen, "Start engine", { engineAction = "engineResume" }, color = FleetGreen, modifier = Modifier.weight(1f))
+                            QuickAction(Icons.Default.Lock, stringResource(R.string.stop_engine), { engineAction = "engineStop" }, color = FleetRed, modifier = Modifier.weight(1f))
+                            QuickAction(Icons.Default.LockOpen, stringResource(R.string.start_engine), { engineAction = "engineResume" }, color = FleetGreen, modifier = Modifier.weight(1f))
                         } else {
                             Spacer(Modifier.weight(2f))
                         }
@@ -215,25 +220,25 @@ fun VehicleDetailScreen(
             }
             val driver = driverName(position, drivers)
             if (driver != null) {
-                InfoRow("Driver", driver)
+                InfoRow(stringResource(R.string.driver), driver)
             }
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
-                    InfoRow("Status", device.status.replaceFirstChar { it.uppercase() })
-                    InfoRow("Last update", formatTime(device.lastUpdate))
-                    InfoRow("Fix time", formatTime(position?.fixTime))
-                    InfoRow("Address", position?.address ?: "—")
-                    InfoRow("Phone", device.phone ?: "—")
-                    InfoRow("Model", device.model ?: "—")
-                    InfoRow("Protocol", position?.protocol ?: "—")
+                    InfoRow(stringResource(R.string.status), device.status.replaceFirstChar { it.uppercase() })
+                    InfoRow(stringResource(R.string.last_update), formatTime(device.lastUpdate))
+                    InfoRow(stringResource(R.string.fix_time), formatTime(position?.fixTime))
+                    InfoRow(stringResource(R.string.address), position?.address ?: "—")
+                    InfoRow(stringResource(R.string.phone), device.phone ?: "—")
+                    InfoRow(stringResource(R.string.model), device.model ?: "—")
+                    InfoRow(stringResource(R.string.protocol), position?.protocol ?: "—")
                 }
             }
-            Text("Sensors", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.sensors), style = MaterialTheme.typography.titleMedium)
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(16.dp)) {
                     val sensors = position?.attributes?.filterKeys { it != "driverUniqueId" }.orEmpty()
                     if (sensors.isEmpty()) {
-                        Text("No sensor data", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.no_sensor_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         sensors.forEach { (key, value) ->
                             InfoRow(key, value.toString().trim('"'))
@@ -249,16 +254,17 @@ fun VehicleDetailScreen(
 
     engineAction?.let { action ->
         val stopping = action == "engineStop"
+        val stopSent = stringResource(R.string.engine_stop_sent)
+        val startSent = stringResource(R.string.engine_start_sent)
         AlertDialog(
             onDismissRequest = { engineAction = null },
-            title = { Text(if (stopping) "Stop engine?" else "Start engine?") },
+            title = { Text(if (stopping) stringResource(R.string.stop_engine_q) else stringResource(R.string.start_engine_q)) },
             text = {
                 Text(
                     if (stopping) {
-                        "This cuts fuel or ignition on ${device.name}. Only use it when the vehicle is parked or stolen. " +
-                            "The device must support remote engine stop."
+                        stringResource(R.string.stop_engine_body, device.name)
                     } else {
-                        "This allows ${device.name} to start again."
+                        stringResource(R.string.start_engine_body, device.name)
                     },
                 )
             },
@@ -268,19 +274,19 @@ fun VehicleDetailScreen(
                     scope.launch {
                         engineMessage = runCatching { viewModel.sendCommand(deviceId, action) }
                             .fold(
-                                onSuccess = { if (stopping) "Engine stop command sent." else "Engine start command sent." },
-                                onFailure = { "Command failed: ${it.message}" },
+                                onSuccess = { if (stopping) stopSent else startSent },
+                                onFailure = { context.getString(R.string.command_failed, it.message ?: "") },
                             )
                     }
-                }) { Text(if (stopping) "Stop engine" else "Start engine", color = if (stopping) FleetRed else FleetGreen) }
+                }) { Text(if (stopping) stringResource(R.string.stop_engine) else stringResource(R.string.start_engine), color = if (stopping) FleetRed else FleetGreen) }
             },
-            dismissButton = { TextButton(onClick = { engineAction = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { engineAction = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     if (sharing) {
         Dialog(onDismissRequest = {}) {
-            Card { Text("Creating share link…", modifier = Modifier.padding(24.dp)) }
+            Card { Text(stringResource(R.string.creating_share_link), modifier = Modifier.padding(24.dp)) }
         }
     }
 
@@ -288,7 +294,7 @@ fun VehicleDetailScreen(
         Dialog(onDismissRequest = { shareLink = null }) {
             Card {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Share vehicle", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.share_vehicle), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(12.dp))
                     Image(
                         bitmap = qrBitmap(shareLink!!).asImageBitmap(),
@@ -300,15 +306,15 @@ fun VehicleDetailScreen(
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { clipboard.setText(AnnotatedString(shareLink!!)) }) {
-                            Text("Copy")
+                            Text(stringResource(R.string.copy))
                         }
                         Button(onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareLink)
                             }
-                            context.startActivity(Intent.createChooser(intent, "Share vehicle"))
-                        }) { Text("Share") }
+                            context.startActivity(Intent.createChooser(intent, shareTitle))
+                        }) { Text(stringResource(R.string.share)) }
                     }
                 }
             }

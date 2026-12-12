@@ -30,7 +30,9 @@ import DrawIcon from '@mui/icons-material/Draw';
 import FolderIcon from '@mui/icons-material/Folder';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import HistoryIcon from '@mui/icons-material/History';
+import HomeIcon from '@mui/icons-material/Home';
 import LanguageIcon from '@mui/icons-material/Language';
+import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MapIcon from '@mui/icons-material/Map';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -57,6 +59,7 @@ import {
 import useFeatures from '../common/util/useFeatures';
 import { nativePostMessage } from '../common/components/NativeInterface';
 import { GpswoxLayoutContext } from './GpswoxLayoutContext';
+import { useTranslation } from '../common/components/LocalizationProvider';
 
 export const gpswoxTopbarHeight = 44;
 
@@ -286,6 +289,7 @@ const GpswoxLayout = ({ children }) => {
   const features = useFeatures();
   const can = usePermissionCheck();
   const admin = useAdministrator();
+  const t = useTranslation();
 
   const user = useSelector((state) => state.session.user);
   const socket = useSelector((state) => state.session.socket);
@@ -310,124 +314,137 @@ const GpswoxLayout = ({ children }) => {
     () =>
       [
         {
-          label: 'Objects',
+          label: t('fleetNavHome'),
+          icon: <HomeIcon />,
+          path: '/home',
+          matches: ['/home'],
+        },
+        {
+          label: t('fleetNavObjects'),
           icon: <DirectionsCarIcon />,
           path: '/',
           matches: ['/', '/map', '/objects'],
         },
         {
-          label: 'Alerts',
+          label: t('fleetNavAlerts'),
           icon: <NotificationsActiveIcon />,
           path: '/alerts',
           matches: ['/alerts', '/event'],
           hidden: !can('alerts'),
         },
         {
-          label: 'History',
+          label: t('fleetNavHistory'),
           icon: <HistoryIcon />,
           path: '/history',
           matches: ['/history', '/replay'],
           hidden: !can('history'),
         },
         {
-          label: 'Reports',
+          label: t('fleetNavReports'),
           icon: <AssessmentIcon />,
           path: '/reports',
           matches: ['/reports'],
           hidden: disableReports || !can('reports'),
         },
         {
-          label: 'Send command',
+          label: t('fleetNavFuel'),
+          icon: <LocalGasStationIcon />,
+          path: '/fuel',
+          matches: ['/fuel'],
+          hidden: !can('history'),
+        },
+        {
+          label: t('fleetNavSendCommand'),
           icon: <SendIcon />,
           path: '/send-command',
           matches: ['/send-command'],
           hidden: readonly || !can('send_command'),
         },
         {
-          label: 'Cameras',
+          label: t('fleetNavCameras'),
           icon: <VideocamIcon />,
           path: '/cameras',
           matches: ['/cameras', '/stream'],
           hidden: !can('camera'),
         },
         {
-          label: 'Sharing',
+          label: t('fleetNavSharing'),
           icon: <ShareIcon />,
           path: '/sharing',
           matches: ['/sharing'],
           hidden: readonly || !can('sharing'),
         },
         {
-          label: 'GPS device activation',
+          label: t('fleetNavGpsActivation'),
           icon: <GpsFixedIcon />,
           path: '/gps-activation',
           matches: ['/gps-activation', '/settings/device'],
           hidden: readonly || !can('gps_device_activation'),
         },
         {
-          label: 'Maintenance',
+          label: t('fleetNavMaintenance'),
           icon: <BuildIcon />,
           path: '/settings/maintenances',
           matches: ['/settings/maintenance'],
           hidden: readonly || features.disableMaintenance || !can('maintenance'),
         },
         {
-          label: 'Expenses',
+          label: t('fleetNavExpenses'),
           icon: <ReceiptLongIcon />,
           path: '/expenses',
           matches: ['/expenses'],
           hidden: !can('device_expenses'),
         },
         {
-          label: 'Tasks',
+          label: t('fleetNavTasks'),
           icon: <TaskAltIcon />,
           path: '/tasks',
           matches: ['/tasks'],
           hidden: !can('tasks'),
         },
         {
-          label: 'Drivers',
+          label: t('fleetNavDrivers'),
           icon: <PersonIcon />,
           path: '/settings/drivers',
           matches: ['/settings/driver'],
           hidden: readonly || features.disableDrivers || !can('drivers'),
         },
         {
-          label: 'Chat',
+          label: t('fleetNavChat'),
           icon: <ChatIcon />,
           path: '/chat',
           matches: ['/chat'],
           hidden: !can('chat'),
         },
         {
-          label: 'Geofencing',
+          label: t('fleetNavGeofencing'),
           icon: <DrawIcon />,
           path: '/geofences',
           matches: ['/geofences', '/settings/geofence'],
           hidden: !can('geofences'),
         },
         {
-          label: 'Routes',
+          label: t('fleetNavRoutes'),
           icon: <RouteIcon />,
           path: '/routes',
           matches: ['/routes'],
           hidden: !can('routes'),
         },
         {
-          label: 'POI',
+          label: t('fleetNavPoi'),
           icon: <PlaceIcon />,
           path: '/points',
           matches: ['/points', '/settings/point'],
           hidden: !can('poi'),
         },
         {
-          label: 'Overview',
+          label: t('fleetNavOverview'),
           icon: <DashboardIcon />,
           path: '/overview',
           matches: ['/overview', '/dashboard'],
         },
       ].filter((item) => !item.hidden),
-    [can, disableReports, features.disableDrivers, features.disableMaintenance, readonly],
+    [can, disableReports, features.disableDrivers, features.disableMaintenance, readonly, t],
   );
 
   // Admin menu stays active on /admin pages and on the settings editors opened from them.
@@ -458,21 +475,26 @@ const GpswoxLayout = ({ children }) => {
   }, [inAdmin, manager, navigate]);
 
   const adminItems = [
-    { label: 'Clients', icon: <PeopleIcon />, path: '/admin/clients', matches: ['/admin/clients'] },
     {
-      label: 'Objects',
+      label: t('fleetNavClients'),
+      icon: <PeopleIcon />,
+      path: '/admin/clients',
+      matches: ['/admin/clients'],
+    },
+    {
+      label: t('fleetNavObjects'),
       icon: <DirectionsCarIcon />,
       path: '/admin/objects',
       matches: ['/admin/objects'],
     },
     {
-      label: 'Settings',
+      label: t('fleetNavSettings'),
       icon: <SettingsIcon />,
       path: '/admin/settings',
       matches: ['/admin/settings'],
     },
     {
-      label: 'Management',
+      label: t('fleetNavManagement'),
       icon: <FolderIcon />,
       path: '/admin/management',
       matches: ['/admin/management'],
@@ -480,14 +502,19 @@ const GpswoxLayout = ({ children }) => {
     ...(admin
       ? [
           {
-            label: 'Sensor groups',
+            label: t('fleetNavSensorGroups'),
             icon: <SensorsIcon />,
             path: '/admin/sensor-groups',
             matches: ['/admin/sensor-groups'],
           },
         ]
       : []),
-    { label: 'Logs', icon: <NotesIcon />, path: '/admin/logs', matches: ['/admin/logs'] },
+    {
+      label: t('fleetNavLogs'),
+      icon: <NotesIcon />,
+      path: '/admin/logs',
+      matches: ['/admin/logs'],
+    },
   ];
 
   const activeItem = [...(inAdmin ? adminItems : navItems)]
@@ -565,7 +592,7 @@ const GpswoxLayout = ({ children }) => {
                 <ListItemIcon className={classes.linkIcon}>
                   <MapIcon />
                 </ListItemIcon>
-                {!compact && <ListItemText className={classes.linkText} primary="Map" />}
+                {!compact && <ListItemText className={classes.linkText} primary={t('mapTitle')} />}
               </ListItemButton>
               <Divider sx={{ my: 0.5 }} />
               {adminItems.map((item) => renderNavItem(item, mobile))}

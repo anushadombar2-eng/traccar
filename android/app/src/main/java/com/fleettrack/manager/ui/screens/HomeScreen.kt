@@ -59,7 +59,6 @@ import com.fleettrack.manager.core.model.formatEventType
 import com.fleettrack.manager.core.model.formatTime
 import com.fleettrack.manager.core.model.fuelReading
 import com.fleettrack.manager.core.model.fuelText
-import com.fleettrack.manager.core.model.sinceText
 import com.fleettrack.manager.core.model.speedText
 import com.fleettrack.manager.core.model.vehicleState
 import com.fleettrack.manager.ui.AppViewModel
@@ -74,7 +73,10 @@ import com.fleettrack.manager.ui.components.dial
 import com.fleettrack.manager.ui.components.driverName
 import com.fleettrack.manager.ui.components.driverPhone
 import com.fleettrack.manager.ui.components.navigateTo
+import com.fleettrack.manager.ui.components.sinceText
 import com.fleettrack.manager.ui.components.stateColor
+import androidx.compose.ui.res.stringResource
+import com.fleettrack.manager.R
 import com.fleettrack.manager.ui.theme.FleetGreen
 import com.fleettrack.manager.ui.theme.FleetRed
 
@@ -140,10 +142,10 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StateTile("All", devices.size, MaterialTheme.colorScheme.primary, filter == null, { filter = null }, Modifier.weight(1f))
+                StateTile(stringResource(R.string.all), devices.size, MaterialTheme.colorScheme.primary, filter == null, { filter = null }, Modifier.weight(1f))
                 listOf(VehicleState.RUNNING, VehicleState.IDLE, VehicleState.STOPPED, VehicleState.OFFLINE).forEach { state ->
                     StateTile(
-                        state.label,
+                        stringResource(state.labelRes),
                         count(state),
                         stateColor(state),
                         filter == state.name,
@@ -158,7 +160,7 @@ fun HomeScreen(
                 value = keyword,
                 onValueChange = { keyword = it },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                placeholder = { Text("Search vehicle number") },
+                placeholder = { Text(stringResource(R.string.search_vehicle)) },
                 singleLine = true,
                 shape = RoundedCornerShape(28.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -175,7 +177,7 @@ fun HomeScreen(
         }
         item {
             SectionTitle(
-                text = if (filter == null) "My vehicles" else "${VehicleState.valueOf(filter!!).label} vehicles",
+                text = if (filter == null) stringResource(R.string.my_vehicles) else stringResource(R.string.state_vehicles, stringResource(VehicleState.valueOf(filter!!).labelRes)),
                 modifier = Modifier.padding(horizontal = 16.dp),
             ) {
                 Text(
@@ -186,7 +188,7 @@ fun HomeScreen(
             }
         }
         if (list.isEmpty()) {
-            item { EmptyState("No vehicles", "No vehicles match this filter.") }
+            item { EmptyState(stringResource(R.string.no_vehicles), stringResource(R.string.no_vehicles_body)) }
         }
         items(list, key = { it.id }) { device ->
             val position = positions[device.id]
@@ -235,29 +237,29 @@ private fun Header(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Hello${if (name.isNotBlank()) ", $name" else ""}", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Text(if (name.isNotBlank()) stringResource(R.string.home_hello_name, name) else stringResource(R.string.home_hello), color = Color.White, style = MaterialTheme.typography.titleLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusDot(if (connected) Color(0xFF86EFAC) else Color(0xFFFCA5A5), 8)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (connected) "Live tracking on" else "Reconnecting…",
+                        if (connected) stringResource(R.string.live_on) else stringResource(R.string.reconnecting),
                         color = Color.White.copy(alpha = 0.85f),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
             IconButton(onClick = onAlerts) {
-                Icon(Icons.Default.NotificationsActive, contentDescription = "Alerts", tint = Color.White)
+                Icon(Icons.Default.NotificationsActive, contentDescription = stringResource(R.string.alerts), tint = Color.White)
             }
             IconButton(onClick = onRefresh, enabled = !refreshing) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Color.White)
+                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh), tint = Color.White)
             }
         }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().padding(end = 12.dp)) {
-            HeaderStat("Vehicles", totalVehicles.toString(), Modifier.weight(1f))
-            HeaderStat("Distance today", todayDistance, Modifier.weight(1.3f))
-            HeaderStat("Alerts today", alertsToday.toString(), Modifier.weight(1f).clickable(onClick = onAlerts))
+            HeaderStat(stringResource(R.string.vehicles), totalVehicles.toString(), Modifier.weight(1f))
+            HeaderStat(stringResource(R.string.distance_today), todayDistance, Modifier.weight(1.3f))
+            HeaderStat(stringResource(R.string.alerts_today), alertsToday.toString(), Modifier.weight(1f).clickable(onClick = onAlerts))
         }
     }
 }
@@ -283,8 +285,8 @@ private fun RecentAlerts(
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Today's alerts", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text("See all") }
+                Text(stringResource(R.string.todays_alerts), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onSeeAll) { Text(stringResource(R.string.see_all)) }
             }
             events.forEachIndexed { index, event ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
@@ -294,7 +296,7 @@ private fun RecentAlerts(
                     Column(Modifier.weight(1f)) {
                         Text(formatEventType(event.type), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            devices[event.deviceId]?.name ?: "Vehicle ${event.deviceId}",
+                            devices[event.deviceId]?.name ?: stringResource(R.string.vehicle_n, event.deviceId.toInt()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -342,7 +344,7 @@ private fun OwnerVehicleCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            listOfNotNull(driver, "Updated ${sinceText(device.lastUpdate ?: position?.fixTime)}").joinToString(" · "),
+                            listOfNotNull(driver, stringResource(R.string.updated_since, sinceText(device.lastUpdate ?: position?.fixTime))).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -353,13 +355,13 @@ private fun OwnerVehicleCard(
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    MiniStat("Speed", position?.let { speedText(it.speed, speedUnit) } ?: "—", Modifier.weight(1f))
-                    MiniStat("Today", today?.let { distanceText(it.distance, distanceUnit) } ?: "—", Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.speed), position?.let { speedText(it.speed, speedUnit) } ?: "—", Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.today), today?.let { distanceText(it.distance, distanceUnit) } ?: "—", Modifier.weight(1f))
                     val fuel = fuelReading(position)
                     if (fuel != null) {
-                        MiniStat("Fuel", fuelText(fuel), Modifier.weight(1f))
+                        MiniStat(stringResource(R.string.fuel), fuelText(fuel), Modifier.weight(1f))
                     } else {
-                        MiniStat("Top speed", today?.let { speedText(it.maxSpeed, speedUnit) } ?: "—", Modifier.weight(1f))
+                        MiniStat(stringResource(R.string.top_speed), today?.let { speedText(it.maxSpeed, speedUnit) } ?: "—", Modifier.weight(1f))
                     }
                 }
                 if (position?.address != null) {
@@ -375,11 +377,11 @@ private fun OwnerVehicleCard(
                 Spacer(Modifier.height(6.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                    QuickAction(Icons.Default.History, "History", onHistory)
-                    QuickAction(Icons.Default.LocalGasStation, "Fuel", onFuel)
-                    QuickAction(Icons.Default.Directions, "Navigate", onNavigate)
+                    QuickAction(Icons.Default.History, stringResource(R.string.history), onHistory)
+                    QuickAction(Icons.Default.LocalGasStation, stringResource(R.string.fuel), onFuel)
+                    QuickAction(Icons.Default.Directions, stringResource(R.string.navigate), onNavigate)
                     if (phone != null) {
-                        QuickAction(Icons.Default.Call, "Call driver", { onCall(phone) }, color = FleetGreen)
+                        QuickAction(Icons.Default.Call, stringResource(R.string.call_driver), { onCall(phone) }, color = FleetGreen)
                     }
                 }
             }

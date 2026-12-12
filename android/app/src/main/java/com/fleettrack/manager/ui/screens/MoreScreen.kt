@@ -32,29 +32,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
+import com.fleettrack.manager.R
 import com.fleettrack.manager.ui.components.FleetScreen
 
-private data class MoreItem(val route: String, val title: String, val subtitle: String, val icon: ImageVector, val adminOnly: Boolean = false)
+private data class MoreItem(val route: String, @StringRes val title: Int, @StringRes val subtitle: Int, val icon: ImageVector, val adminOnly: Boolean = false)
 
 private val items = listOf(
-    MoreItem("vehicles", "All vehicles", "Search and filter every vehicle", Icons.Default.DirectionsCar),
-    MoreItem("fuel", "Fuel", "Fuel level, refills and drops", Icons.Default.LocalGasStation),
-    MoreItem("tasks", "Tasks", "Fleet work and reminders", Icons.Default.TaskAlt),
-    MoreItem("expenses", "Expenses", "Fuel, maintenance and costs", Icons.Default.ReceiptLong),
-    MoreItem("chat", "Chat", "Messages with devices", Icons.Default.Chat),
-    MoreItem("geofences", "Geofences", "Zones and boundaries", Icons.Default.Layers),
-    MoreItem("drivers", "Drivers", "Driver assignments", Icons.Default.Person),
-    MoreItem("maintenances", "Maintenance", "Service schedules", Icons.Default.Build),
-    MoreItem("groups", "Groups", "Organize your fleet", Icons.Default.Group),
-    MoreItem("users", "Users", "Accounts and access", Icons.Default.People, adminOnly = true),
-    MoreItem("server", "Server", "Server configuration", Icons.Default.Settings, adminOnly = true),
-    MoreItem("settings", "Settings", "App preferences", Icons.Default.Settings),
+    MoreItem("vehicles", R.string.more_vehicles, R.string.more_vehicles_sub, Icons.Default.DirectionsCar),
+    MoreItem("fuel", R.string.fuel, R.string.more_fuel_sub, Icons.Default.LocalGasStation),
+    MoreItem("tasks", R.string.more_tasks, R.string.more_tasks_sub, Icons.Default.TaskAlt),
+    MoreItem("expenses", R.string.more_expenses, R.string.more_expenses_sub, Icons.Default.ReceiptLong),
+    MoreItem("chat", R.string.more_chat, R.string.more_chat_sub, Icons.Default.Chat),
+    MoreItem("geofences", R.string.more_geofences, R.string.more_geofences_sub, Icons.Default.Layers),
+    MoreItem("drivers", R.string.more_drivers, R.string.more_drivers_sub, Icons.Default.Person),
+    MoreItem("maintenances", R.string.more_maintenance, R.string.more_maintenance_sub, Icons.Default.Build),
+    MoreItem("groups", R.string.more_groups, R.string.more_groups_sub, Icons.Default.Group),
+    MoreItem("users", R.string.more_users, R.string.more_users_sub, Icons.Default.People, adminOnly = true),
+    MoreItem("server", R.string.more_server, R.string.more_server_sub, Icons.Default.Settings, adminOnly = true),
+    MoreItem("settings", R.string.more_settings, R.string.more_settings_sub, Icons.Default.Settings),
 )
 
 @Composable
 fun MoreScreen(isAdmin: Boolean, onNavigate: (String) -> Unit) {
-    FleetScreen(title = "More", subtitle = "Fleet tools and settings") { padding ->
+    FleetScreen(title = stringResource(R.string.more_title), subtitle = stringResource(R.string.more_subtitle)) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -74,9 +77,9 @@ fun MoreScreen(isAdmin: Boolean, onNavigate: (String) -> Unit) {
                         Icon(it.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.padding(horizontal = 10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(it.title, style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(it.title), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                it.subtitle,
+                                stringResource(it.subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

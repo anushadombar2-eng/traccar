@@ -64,8 +64,10 @@ import com.fleettrack.manager.ui.components.navigateTo
 import com.fleettrack.manager.ui.theme.FleetGreen
 import com.fleettrack.manager.ui.theme.FleetRed
 import java.time.Instant
+import androidx.compose.ui.res.stringResource
+import com.fleettrack.manager.R
 
-private val fuelPeriods = listOf("today" to "Today", "yesterday" to "Yesterday", "week" to "Last 7 days")
+private val fuelPeriods = listOf("today" to R.string.today, "yesterday" to R.string.yesterday, "week" to R.string.last_7_days)
 
 private fun fuelPeriodRange(key: String): Pair<Instant, Instant> = when (key) {
     "yesterday" -> dayRange(1)
@@ -86,6 +88,7 @@ fun FuelScreen(viewModel: AppViewModel, initialDeviceId: Long?, onBack: (() -> U
     val settings by viewModel.settings.collectAsState(initial = null)
     val distanceUnit = settings?.distanceUnit ?: "km"
     val context = LocalContext.current
+    val loadError = stringResource(R.string.fuel_load_error)
 
     var deviceId by rememberSaveable { mutableStateOf(initialDeviceId ?: -1L) }
     var period by rememberSaveable { mutableStateOf("today") }
@@ -113,15 +116,15 @@ fun FuelScreen(viewModel: AppViewModel, initialDeviceId: Long?, onBack: (() -> U
             }.getOrNull()
             // 5 liters or 5 percent within 30 minutes counts as a refill or a drop.
             FuelData(route, detectFuelChanges(route, threshold = 5.0), summary)
-        }.onSuccess { data = it }.onFailure { error = it.message ?: "Could not load fuel data" }
+        }.onSuccess { data = it }.onFailure { error = it.message ?: loadError }
         loading = false
     }
 
     FleetScreen(
-        title = "Fuel",
-        subtitle = device?.name ?: "Fuel level, refills and drops",
+        title = stringResource(R.string.fuel),
+        subtitle = device?.name ?: stringResource(R.string.fuel_subtitle),
         navigationIcon = if (onBack == null) null else {
-            { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } }
+            { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } }
         },
     ) { padding ->
         if (device == null) {
@@ -136,12 +139,12 @@ fun FuelScreen(viewModel: AppViewModel, initialDeviceId: Long?, onBack: (() -> U
             item {
                 OutlinedButton(onClick = { picker = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(device.name, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Change vehicle")
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.change_vehicle))
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     fuelPeriods.forEach { (key, label) ->
-                        FilterChip(selected = period == key, onClick = { period = key }, label = { Text(label) })
+                        FilterChip(selected = period == key, onClick = { period = key }, label = { Text(stringResource(label)) })
                     }
                 }
             }
@@ -156,7 +159,7 @@ fun FuelScreen(viewModel: AppViewModel, initialDeviceId: Long?, onBack: (() -> U
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Current fuel", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.current_fuel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(fuelText(current), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         }
                         Text(
@@ -184,7 +187,7 @@ fun FuelScreen(viewModel: AppViewModel, initialDeviceId: Long?, onBack: (() -> U
     if (picker) {
         AlertDialog(
             onDismissRequest = { picker = false },
-            title = { Text("Select vehicle") },
+            title = { Text(stringResource(R.string.select_vehicle)) },
             text = {
                 LazyColumn {
                     items(devices.values.sortedBy { it.name.lowercase() }, key = { it.id }) { item ->
@@ -199,7 +202,7 @@ fun FuelScreen(viewModel: AppViewModel, initialDeviceId: Long?, onBack: (() -> U
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { picker = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { picker = false }) { Text(stringResource(R.string.close)) } },
         )
     }
 }
@@ -213,8 +216,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.fuelDetails(
     if (readings.isEmpty()) {
         item {
             EmptyState(
-                "No fuel data",
-                "This vehicle did not report fuel readings in this period. A fuel sensor connected to the GPS device is needed.",
+                stringResource(R.string.no_fuel_data),
+                stringResource(R.string.no_fuel_data_body),
                 Icons.Default.LocalGasStation,
             )
         }
@@ -235,14 +238,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.fuelDetails(
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth()) {
-                    MiniStat("Fuel used", used?.let { String.format("%.1f %s", it, unit) } ?: "—", Modifier.weight(1f))
-                    MiniStat("Distance", distanceText(distanceMeters, distanceUnit), Modifier.weight(1f))
-                    MiniStat("Mileage", mileage, Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.fuel_used), used?.let { String.format("%.1f %s", it, unit) } ?: "—", Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.distance), distanceText(distanceMeters, distanceUnit), Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.mileage), mileage, Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    MiniStat("Refills", "${refills.size} · ${String.format("%.1f", refills.sumOf { it.amount })} $unit", Modifier.weight(1f))
-                    MiniStat("Drops", "${drops.size} · ${String.format("%.1f", -drops.sumOf { it.amount })} $unit", Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.refills), "${refills.size} · ${String.format("%.1f", refills.sumOf { it.amount })} $unit", Modifier.weight(1f))
+                    MiniStat(stringResource(R.string.drops), "${drops.size} · ${String.format("%.1f", -drops.sumOf { it.amount })} $unit", Modifier.weight(1f))
                 }
             }
         }
@@ -260,7 +263,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.fuelDetails(
         }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp)) {
-                Text("Fuel level ($unit)", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.fuel_level_unit, unit), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 LineChart(sampled.map { it.second.value.toFloat() }, markers = markers)
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -271,11 +274,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.fuelDetails(
         }
     }
 
-    item { SectionTitle("Refills and drops") }
+    item { SectionTitle(stringResource(R.string.refills_and_drops)) }
     if (data.changes.isEmpty()) {
         item {
             Text(
-                "No refills or sudden drops detected.",
+                stringResource(R.string.no_changes),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -291,7 +294,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.fuelDetails(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (change.isRefill) "Refill" else "Fuel drop (possible theft)",
+                        if (change.isRefill) stringResource(R.string.refill) else stringResource(R.string.fuel_drop),
                         fontWeight = FontWeight.SemiBold,
                         color = if (change.isRefill) FleetGreen else FleetRed,
                     )
@@ -330,7 +333,7 @@ private fun FleetFuelOverview(viewModel: AppViewModel, modifier: Modifier, onSel
         compareBy({ fuelReading(positions[it.id]) == null }, { it.name.lowercase() }),
     )
     if (list.isEmpty()) {
-        EmptyState("No vehicles", "Add vehicles to see fuel data.", Icons.Default.LocalGasStation)
+        EmptyState(stringResource(R.string.no_vehicles), stringResource(R.string.no_vehicles_fuel), Icons.Default.LocalGasStation)
         return
     }
     LazyColumn(
@@ -340,7 +343,7 @@ private fun FleetFuelOverview(viewModel: AppViewModel, modifier: Modifier, onSel
     ) {
         item {
             Text(
-                "Tap a vehicle to see its fuel graph, refills and drops.",
+                stringResource(R.string.fleet_fuel_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -356,7 +359,7 @@ private fun FleetFuelOverview(viewModel: AppViewModel, modifier: Modifier, onSel
                     Text(device.name, fontWeight = FontWeight.SemiBold)
                     val used = today[device.id]?.spentFuel?.takeIf { it > 0 }
                     Text(
-                        if (reading == null) "No fuel sensor data" else "Used today: ${used?.let { String.format("%.1f %s", it, reading.unit) } ?: "—"}",
+                        if (reading == null) stringResource(R.string.no_fuel_sensor) else stringResource(R.string.used_today, used?.let { String.format("%.1f %s", it, reading.unit) } ?: "—"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -1,5 +1,7 @@
 package com.fleettrack.manager.core.model
 
+import androidx.annotation.StringRes
+import com.fleettrack.manager.R
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -9,12 +11,12 @@ import java.time.ZoneId
  * Simple vehicle states used by the owner-facing dashboard.
  * Speed in Traccar positions is in knots; 1.6 kn is roughly 3 km/h.
  */
-enum class VehicleState(val label: String) {
-    RUNNING("Running"),
-    IDLE("Idle"),
-    STOPPED("Stopped"),
-    OFFLINE("Offline"),
-    NO_DATA("No GPS"),
+enum class VehicleState(@StringRes val labelRes: Int) {
+    RUNNING(R.string.state_running),
+    IDLE(R.string.state_idle),
+    STOPPED(R.string.state_stopped),
+    OFFLINE(R.string.state_offline),
+    NO_DATA(R.string.state_no_gps),
 }
 
 private const val MOVING_SPEED_KNOTS = 1.6
@@ -27,19 +29,6 @@ fun vehicleState(device: Device, position: Position?): VehicleState {
     val moving = position.speed > MOVING_SPEED_KNOTS || Attr.bool(attributes, "motion") == true && position.speed > 0.5
     if (moving) return VehicleState.RUNNING
     return if (Attr.bool(attributes, "ignition") == true) VehicleState.IDLE else VehicleState.STOPPED
-}
-
-/** Time since the last update, for example "5 min ago". */
-fun sinceText(value: String?): String {
-    val instant = parseInstant(value) ?: return "Never"
-    val duration = Duration.between(instant, Instant.now())
-    val minutes = duration.toMinutes()
-    return when {
-        minutes < 1 -> "Just now"
-        minutes < 60 -> "$minutes min ago"
-        minutes < 24 * 60 -> "${minutes / 60} hr ago"
-        else -> "${minutes / (24 * 60)} days ago"
-    }
 }
 
 /** Start of the current day in the phone's time zone, and now. */
@@ -94,17 +83,23 @@ fun detectFuelChanges(route: List<Position>, threshold: Double): List<FuelChange
     val changes = mutableListOf<FuelChange>()
     var anchor = 0
     var index = 1
+    fun minutesBetween(a: Int, b: Int): Long {
+        val start = parseInstant(readings[a].first.fixTime) ?: return 0
+        val end = parseInstant(readings[b].first.fixTime) ?: return 0
+        return Duration.between(start, end).toMinutes()
+    }
     while (index < readings.size) {
-        val (startPosition, start) = readings[anchor]
-        val (_, current) = readings[index]
-        val delta = current.value - start.value
-        val windowEnd = parseInstant(readings[index].first.fixTime)
-        val windowStart = parseInstant(startPosition.fixTime)
-        val withinWindow = windowStart == null || windowEnd == null ||
-            Duration.between(windowStart, windowEnd).toMinutes() <= 30
-        // Refills and theft happen while parked; fuel burned while driving is not an event.
-        val parked = (anchor + 1..index).all { readings[it].first.speed < PARKED_SPEED_KNOTS }
-        if (kotlin.math.abs(delta) >= threshold && withinWindow && parked) {
+        // Compare against the oldest reading from the last 30 minutes.
+        while (anchor < index - 1 && minutesBetween(anchor, index) > 30) anchor++
+        if (readings[index].first.speed >= PARKED_SPEED_KNOTS) {
+            // Driving: fuel burned on the road is not an event. Restart from here.
+            anchor = index
+            index++
+            continue
+        }
+        val start = readings[anchor].second
+        val delta = readings[index].second.value - start.value
+        if (kotlin.math.abs(delta) >= threshold && minutesBetween(anchor, index) <= 30) {
             // Extend while the trend continues, so one refill is one event.
             var end = index
             while (end + 1 < readings.size) {
@@ -124,9 +119,7 @@ fun detectFuelChanges(route: List<Position>, threshold: Double): List<FuelChange
             anchor = end
             index = end + 1
         } else {
-            if (!withinWindow || readings[index].first.speed >= PARKED_SPEED_KNOTS) anchor = index
             index++
-            if (index - anchor > 10) anchor++
         }
     }
     return changes

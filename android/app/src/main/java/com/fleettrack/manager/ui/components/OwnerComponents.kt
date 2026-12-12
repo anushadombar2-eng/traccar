@@ -32,7 +32,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.fleettrack.manager.R
+import com.fleettrack.manager.core.model.parseInstant
+import java.time.Duration
+import java.time.Instant
 import com.fleettrack.manager.core.model.Attr
 import com.fleettrack.manager.core.model.Device
 import com.fleettrack.manager.core.model.Driver
@@ -65,7 +70,7 @@ fun StateBadge(state: VehicleState) {
     ) {
         StatusDot(color, 8)
         Spacer(Modifier.width(6.dp))
-        Text(state.label, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(state.labelRes), color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -208,5 +213,18 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composa
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)
         trailing()
+    }
+}
+
+/** Time since the last update, for example "5 min ago". */
+@Composable
+fun sinceText(value: String?): String {
+    val instant = parseInstant(value) ?: return stringResource(R.string.since_never)
+    val minutes = Duration.between(instant, Instant.now()).toMinutes()
+    return when {
+        minutes < 1 -> stringResource(R.string.since_just_now)
+        minutes < 60 -> stringResource(R.string.since_minutes, minutes.toInt())
+        minutes < 24 * 60 -> stringResource(R.string.since_hours, (minutes / 60).toInt())
+        else -> stringResource(R.string.since_days, (minutes / (24 * 60)).toInt())
     }
 }
