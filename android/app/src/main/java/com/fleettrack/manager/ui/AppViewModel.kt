@@ -3,10 +3,28 @@ package com.fleettrack.manager.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fleettrack.manager.core.AppContainer
+import com.fleettrack.manager.core.model.GpsEvent
+import com.fleettrack.manager.core.model.SummaryItem
 import com.fleettrack.manager.core.model.User
+import com.fleettrack.manager.core.model.todayRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+/** Event types shown as alerts on the home dashboard. */
+val ALERT_EVENT_TYPES = listOf(
+    "alarm",
+    "deviceOverspeed",
+    "geofenceEnter",
+    "geofenceExit",
+    "ignitionOn",
+    "ignitionOff",
+    "deviceFuelDrop",
+    "deviceFuelIncrease",
+    "alertOverspeed",
+    "alertStopDuration",
+    "alertIdleDuration",
+)
 
 sealed interface SessionState {
     data object Loading : SessionState
@@ -42,8 +60,42 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val api = container.api
     val store = container.settings
 
+    val user = repository.user
+
+    private val _todaySummary = MutableStateFlow<Map<Long, SummaryItem>>(emptyMap())
+    /** Distance, top speed and engine hours per vehicle since local midnight. */
+    val todaySummary: StateFlow<Map<Long, SummaryItem>> = _todaySummary
+
+    private val _todayAlerts = MutableStateFlow<List<GpsEvent>>(emptyList())
+    /** Alert-type events since local midnight, newest first. */
+    val todayAlerts: StateFlow<List<GpsEvent>> = _todayAlerts
+
     init {
         restoreSession()
+    }
+
+    fun loadToday() {
+        viewModelScope.launch {
+            val ids = devices.value.keys
+            if (ids.isEmpty()) return@launch
+            val (from, to) = todayRange()
+            val params = buildList<Pair<String, String?>> {
+                add("from" to from.toString())
+                add("to" to to.toString())
+                ids.forEach { add("deviceId" to it.toString()) }
+            }
+            runCatching { api.get<List<SummaryItem>>("api/reports/summary", params) }
+                .getOrNull()
+                ?.let { list -> _todaySummary.value = list.associateBy { it.deviceId } }
+            val eventParams = params + ALERT_EVENT_TYPES.map { "type" to it }
+            runCatching { api.get<List<GpsEvent>>("api/reports/events", eventParams) }
+                .getOrNull()
+                ?.let { list -> _todayAlerts.value = list.sortedByDescending { it.eventTime } }
+        }
+    }
+
+    suspend fun sendCommand(deviceId: Long, type: String) {
+        repository.sendCommand(deviceId, type)
     }
 
     private fun restoreSession() {
@@ -90,6 +142,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
             _refreshing.value = true
             runCatching { repository.loadAll() }
             _refreshing.value = false
+            loadToday()
         }
     }
 

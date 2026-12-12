@@ -4,6 +4,9 @@ A complete, editable GPS tracking platform built from the official [Traccar serv
 
 ## Included management UI
 
+- Home page (`/home`, the default page after login): vehicle counts by Running, Idle, Stopped and Offline, distance and alerts for today, and a card per vehicle with Map, History, Fuel, Navigate and Call driver actions
+- Fuel page (`/fuel`): fuel level chart, refills, sudden drops (possible theft), fuel used and mileage. It needs a fuel sensor that reports the `fuel` or `fuelLevel` attribute
+- Hindi translation for the menu, Home and Fuel pages. Choose the language under Account → Preferences. Text that has no translation falls back to English
 - Fleet dashboard with online, offline, unknown, moving, stopped, and alert totals
 - GPSWox-inspired map-first console with collapsible navigation, object list, and admin section
 - Alerts, send command, cameras, sharing, tasks, expenses, chat, routes, POI, and overview pages

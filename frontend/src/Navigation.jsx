@@ -69,6 +69,8 @@ const EmulatorPage = lazy(() => import('./other/EmulatorPage'));
 const StreamPage = lazy(() => import('./other/StreamPage'));
 const AuditPage = lazy(() => import('./reports/AuditPage'));
 const DashboardPage = lazy(() => import('./fleet/DashboardPage'));
+const HomePage = lazy(() => import('./fleet/HomePage'));
+const FuelPage = lazy(() => import('./fleet/FuelPage'));
 const AlertsPage = lazy(() => import('./fleet/AlertsPage'));
 const SendCommandPage = lazy(() => import('./fleet/SendCommandPage'));
 const CamerasPage = lazy(() => import('./fleet/CamerasPage'));
@@ -152,6 +154,8 @@ const Navigation = () => {
         <Route path="/" element={<App />}>
           <Route index element={<MainPage />} />
           <Route path="map" element={<MainPage />} />
+          <Route path="home" element={<HomePage />} />
+          <Route path="fuel" element={<FuelPage />} />
           <Route path="overview" element={<DashboardPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="alerts" element={<AlertsPage />} />
