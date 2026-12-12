@@ -178,8 +178,8 @@ private fun categoryOf(type: String) = EventCategory.entries.firstOrNull { type 
 private val feedTypes = EventCategory.entries.flatMap { it.types }
 
 @Composable
-fun AlertsScreen(viewModel: AppViewModel, onVehicleClick: (Long) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(0) }
+fun AlertsScreen(viewModel: AppViewModel, onVehicleClick: (Long) -> Unit, initialTab: Int = 0) {
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
     FleetScreen(title = stringResource(R.string.alerts), subtitle = stringResource(R.string.alerts_subtitle)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             TabRow(selectedTabIndex = tab) {

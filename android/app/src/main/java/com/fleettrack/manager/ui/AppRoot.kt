@@ -212,7 +212,8 @@ private fun MainScaffold(viewModel: AppViewModel, isAdmin: Boolean) {
                 composable("groups") { GroupsScreen(viewModel) }
                 composable("users") { UsersScreen(viewModel) }
                 composable("server") { ServerScreen(viewModel) }
-                composable("settings") { SettingsScreen(viewModel) }
+                composable("settings") { SettingsScreen(viewModel, onAlertSettings = { navController.navigate("alert-settings") }) }
+                composable("alert-settings") { AlertsScreen(viewModel, onVehicleClick = { navController.navigate("vehicle/$it") }, initialTab = 1) }
             }
         }
     }

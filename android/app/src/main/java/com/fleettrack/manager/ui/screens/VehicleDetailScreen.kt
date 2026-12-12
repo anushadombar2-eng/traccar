@@ -137,12 +137,13 @@ fun VehicleDetailScreen(
     val offText = stringResource(R.string.off)
     val shareTitle = stringResource(R.string.share_vehicle)
 
-    val share = {
+    var shareHoursDialog by remember { mutableStateOf(false) }
+    val createShare: (Long) -> Unit = { hours ->
         sharing = true
         shareError = null
         scope.launch {
             runCatching {
-                val expiration = Instant.now().plusSeconds(7 * 86400).toString()
+                val expiration = Instant.now().plusSeconds(hours * 3600).toString()
                 val token = viewModel.api.postForm<ShareToken>(
                     "api/share/device",
                     mapOf("deviceId" to deviceId.toString(), "expiration" to expiration),
@@ -153,6 +154,7 @@ fun VehicleDetailScreen(
             sharing = false
         }
     }
+    val share = { shareHoursDialog = true }
 
     FleetScreen(
         title = device.name,
@@ -326,6 +328,25 @@ fun VehicleDetailScreen(
         )
     }
 
+    if (shareHoursDialog) {
+        AlertDialog(
+            onDismissRequest = { shareHoursDialog = false },
+            title = { Text(stringResource(R.string.share_live_location)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.share_how_long), style = MaterialTheme.typography.bodySmall)
+                    listOf(1L to R.string.share_1h, 8L to R.string.share_8h, 24L to R.string.share_24h, 168L to R.string.share_7d).forEach { (hours, label) ->
+                        TextButton(onClick = { shareHoursDialog = false; createShare(hours) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(label))
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { shareHoursDialog = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     if (sharing) {
         Dialog(onDismissRequest = {}) {
             Card { Text(stringResource(R.string.creating_share_link), modifier = Modifier.padding(24.dp)) }
@@ -347,13 +368,29 @@ fun VehicleDetailScreen(
                     Text(shareLink!!, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            val message = context.getString(R.string.share_message, device.name, shareLink!!)
+                            val whatsapp = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                setPackage("com.whatsapp")
+                                putExtra(Intent.EXTRA_TEXT, message)
+                            }
+                            runCatching { context.startActivity(whatsapp) }.onFailure {
+                                context.startActivity(
+                                    Intent.createChooser(
+                                        Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) },
+                                        shareTitle,
+                                    ),
+                                )
+                            }
+                        }) { Text("WhatsApp") }
                         OutlinedButton(onClick = { clipboard.setText(AnnotatedString(shareLink!!)) }) {
                             Text(stringResource(R.string.copy))
                         }
                         Button(onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, shareLink)
+                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_message, device.name, shareLink!!))
                             }
                             context.startActivity(Intent.createChooser(intent, shareTitle))
                         }) { Text(stringResource(R.string.share)) }
