@@ -184,4 +184,19 @@
     <string name="edit">बदलें</string>
     <string name="delete">हटाएँ</string>
     <string name="save">सेव करें</string>
+    <string name="pick_date">तारीख चुनें</string>
+    <string name="legend_slow">40 से कम</string>
+    <string name="legend_medium">40–70</string>
+    <string name="legend_fast">70 किमी/घंटा से ऊपर</string>
+    <string name="driving">ड्राइविंग</string>
+    <string name="stops">ठहराव</string>
+    <string name="no_route">इस अवधि में कोई रूट नहीं।</string>
+    <string name="play">चलाएँ</string>
+    <string name="pause">रोकें</string>
+    <string name="timeline">यात्राएँ और ठहराव</string>
+    <string name="no_trips">इस अवधि में कोई यात्रा या ठहराव नहीं।</string>
+    <string name="trip_line">यात्रा · %1$s · %2$s</string>
+    <string name="top_speed_value">अधिकतम %1$s</string>
+    <string name="stop_line">P%1$d · रुका %2$s</string>
+    <string name="ok">ठीक है</string>
 </resources>

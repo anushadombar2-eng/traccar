@@ -185,4 +185,19 @@
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="save">Save</string>
+    <string name="pick_date">Pick date</string>
+    <string name="legend_slow">Below 40</string>
+    <string name="legend_medium">40–70</string>
+    <string name="legend_fast">Above 70 km/h</string>
+    <string name="driving">Driving</string>
+    <string name="stops">Stops</string>
+    <string name="no_route">No route for this period.</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="timeline">Trips and stops</string>
+    <string name="no_trips">No trips or stops in this period.</string>
+    <string name="trip_line">Trip · %1$s · %2$s</string>
+    <string name="top_speed_value">top %1$s</string>
+    <string name="stop_line">P%1$d · Stopped %2$s</string>
+    <string name="ok">OK</string>
 </resources>
